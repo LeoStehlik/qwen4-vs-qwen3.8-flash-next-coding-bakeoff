@@ -1,0 +1,49 @@
+{
+  "step": "py-serve",
+  "status": "passed",
+  "passed": 2714,
+  "failed": 0,
+  "skipped": 27,
+  "seconds": 906.4,
+  "skips": {
+    "the anthropic package is not installed": 4,
+    "no pack tokenizer here": 5,
+    "strata-inkling binary not built yet": 1,
+    "the schema check needs jsonschema": 1,
+    "jsonschema is not installed": 3,
+    "the ADL reader is Windows only": 1,
+    "set WEBTEST_MODULES (a folder with node_modules/puppeteer-core) to run the browser tests": 2,
+    "job objects are Windows-only": 9,
+    "power throttling is a Windows setting": 1
+  },
+  "test_commit": "f88553a629a24548277f5aec1decbfcf997c46c2",
+  "broader_checks": {
+    "passed": [
+      "cmake-cpu",
+      "py-serve",
+      "host-typecheck",
+      "host-test",
+      "host-build",
+      "snapshot",
+      "docs"
+    ],
+    "preexisting_failures": {
+      "py-tests": {
+        "light_theme": 3,
+        "hip_package_selection": 1
+      },
+      "py-tools": {
+        "keep_symbols": 1
+      }
+    },
+    "optional": "no runnable cases with torch available; external DFlash2 fixture missing, Trellis scripts excluded from pytest collection"
+  },
+  "settings_register": {
+    "entries_added": [
+      "STRATA_TITUS_ACTIVATION_DTYPE",
+      "STRATA_TITUS_VLLM_SAMPLING"
+    ],
+    "documentation_checks_passed": 7,
+    "register_tests_passed": 17
+  }
+}

@@ -27,6 +27,10 @@ Each original suite also skipped 16 cases, matching its unmodified baseline. Tok
 
 On the schema ticket, Flash-Next had already finished when Qwen4 made its first recorded production edit. The diamonds mark successful OpenCode edit/write calls targeting `sqlite_utils/`. The steps are completed message usage reports. Flat intervals can include active generation inside a single call. The panels have independent scales. [Aggregate event data](results/progress.csv) · [Figure source](analysis/plot_progress.py)
 
+## Follow-up with the Qwen4 Titus two-pass adapter
+
+Repairing the Strata port raised the frozen upsert score from 1/14 to 8/14 on the same seed schedule. On a separate WrenLore clipboard task the repaired engine scored 11/13 and missed the public TypeScript contract. The follow-up includes the matched Talus rerun, saved patches, a three-way clipboard replay and numerical reference checks. [Results and controls](docs/titus-t2.md)
+
 ## Reproduce the scores
 
 A Linux machine with Git, Docker, Python 3 and `tar` can replay the saved work on CPU. Run from the repository root.

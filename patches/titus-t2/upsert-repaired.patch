@@ -1,0 +1,98 @@
+diff --git a/sqlite_utils/db.py b/sqlite_utils/db.py
+index 0a3d7c5..b7bbdb5 100644
+--- a/sqlite_utils/db.py
++++ b/sqlite_utils/db.py
+@@ -4447,23 +4447,77 @@ class Table(Queryable):
+         conflict_sql = ", ".join(quote_identifier(c) for c in pk_cols)
+ 
+         if self.db.supports_on_conflict and not self.db.use_old_upsert:
+-            if non_pk_cols:
+-                # DO UPDATE
+-                assignments = []
+-                for c in non_pk_cols:
+-                    c_quoted = quote_identifier(c)
+-                    assignments.append(f"{c_quoted} = excluded.{c_quoted}")
+-                do_clause = "DO UPDATE SET " + ", ".join(assignments)
+-            else:
+-                # All columns are in the PK – nothing to update.
+-                do_clause = "DO NOTHING"
+-
+-            sql = (
+-                f"INSERT INTO {quote_identifier(self.name)} ({columns_sql}) "
+-                f"VALUES {row_placeholders_sql} "
+-                f"ON CONFLICT({conflict_sql}) {do_clause}"
++            # A batch is "uniform" when every record supplies every column in
++            # all_columns (the hash_id column is always supplied, since it is
++            # computed). Uniform batches - the common case - use a single
++            # multi-row UPSERT for efficiency. Otherwise each record is upserted
++            # using only the columns it actually supplies, so columns a record
++            # omits are left untouched on update and fall back to their default
++            # (or NULL) on insert, rather than being overwritten with NULL.
++            required_columns = set(all_columns) - {hash_id}
++            uniform = list_mode or all(
++                set(record.keys()) >= required_columns for record in chunk
+             )
+-            return [(sql, flat_params)]
++            if uniform:
++                if non_pk_cols:
++                    # DO UPDATE
++                    assignments = []
++                    for c in non_pk_cols:
++                        c_quoted = quote_identifier(c)
++                        assignments.append(f"{c_quoted} = excluded.{c_quoted}")
++                    do_clause = "DO UPDATE SET " + ", ".join(assignments)
++                else:
++                    # All columns are in the PK – nothing to update.
++                    do_clause = "DO NOTHING"
++
++                sql = (
++                    f"INSERT INTO {quote_identifier(self.name)} ({columns_sql}) "
++                    f"VALUES {row_placeholders_sql} "
++                    f"ON CONFLICT({conflict_sql}) {do_clause}"
++                )
++                return [(sql, flat_params)]
++
++            # Heterogeneous batch: upsert each record with only its own columns
++            queries_and_params = []
++            for record in chunk:
++                supplied_columns = [
++                    c for c in all_columns if c in record or c == hash_id
++                ]
++                record_values = []
++                for key in supplied_columns:
++                    if key == hash_id:
++                        value = jsonify_if_needed(hash_record(record, hash_id_columns))
++                    else:
++                        value = jsonify_if_needed(record.get(key))
++                    if key in extracts and value is not None:
++                        value = self.db.table(extracts[key]).lookup({"value": value})
++                    record_values.append(value)
++                supplied_columns_sql = ", ".join(
++                    quote_identifier(c) for c in supplied_columns
++                )
++                supplied_placeholders = ", ".join(
++                    conversions.get(c, "?") for c in supplied_columns
++                )
++                supplied_non_pk_cols = [
++                    c for c in supplied_columns if c not in pk_cols
++                ]
++                if supplied_non_pk_cols:
++                    assignments = [
++                        "{} = excluded.{}".format(
++                            quote_identifier(c), quote_identifier(c)
++                        )
++                        for c in supplied_non_pk_cols
++                    ]
++                    do_clause = "DO UPDATE SET " + ", ".join(assignments)
++                else:
++                    do_clause = "DO NOTHING"
++                sql = (
++                    f"INSERT INTO {quote_identifier(self.name)} "
++                    f"({supplied_columns_sql}) VALUES ({supplied_placeholders}) "
++                    f"ON CONFLICT({conflict_sql}) {do_clause}"
++                )
++                queries_and_params.append((sql, record_values))
++            return queries_and_params
+ 
+         # At this point we need compatibility UPSERT for SQLite < 3.24.0
+         # (INSERT OR IGNORE + second UPDATE stage)

@@ -1,0 +1,114 @@
+diff --git a/apps/client/src/hooks/use-clipboard.ts b/apps/client/src/hooks/use-clipboard.ts
+index 0bf1d2a..2e7596b 100644
+--- a/apps/client/src/hooks/use-clipboard.ts
++++ b/apps/client/src/hooks/use-clipboard.ts
+@@ -5,6 +5,7 @@ import { execCommandCopy } from "@wrenlore/editor-ext";
+ 
+ export type UseClipboardOptions = {
+   timeout?: number;
++  onError?: (error: Error) => void;
+ };
+ 
+ export type UseClipboardReturnValue = {
+@@ -28,25 +29,38 @@ export function useClipboard(
+   };
+ 
+   const copy = (value: string) => {
++    // Clear stale success/error state (and any pending reset timer) so a new
++    // attempt starts from a clean slate.
++    window.clearTimeout(copyTimeout!);
++    setCopied(false);
++    setError(null);
++
++    const fail = (err: Error) => {
++      setError(err);
++      options.onError?.(err);
++    };
++
++    const copyWithFallback = () => {
++      try {
++        if (execCommandCopy(value)) {
++          handleCopyResult(true);
++        } else {
++          fail(new Error("The browser refused the copy command"));
++        }
++      } catch (err) {
++        fail(err instanceof Error ? err : new Error("Failed to copy"));
++      }
++    };
++
+     if ("clipboard" in navigator) {
+       navigator.clipboard
+         .writeText(value)
+-        .then(() => handleCopyResult(true))
+-        .catch(() => {
+-          try {
+-            execCommandCopy(value);
+-            handleCopyResult(true);
+-          } catch (err) {
+-            setError(err instanceof Error ? err : new Error("Failed to copy"));
+-          }
+-        });
++        .then(
++          () => handleCopyResult(true),
++          () => copyWithFallback(),
++        );
+     } else {
+-      try {
+-        execCommandCopy(value);
+-        handleCopyResult(true);
+-      } catch (err) {
+-        setError(err instanceof Error ? err : new Error("Failed to copy"));
+-      }
++      copyWithFallback();
+     }
+   };
+ 
+diff --git a/packages/editor-ext/src/lib/utils.ts b/packages/editor-ext/src/lib/utils.ts
+index 4c0b798..cfb47da 100644
+--- a/packages/editor-ext/src/lib/utils.ts
++++ b/packages/editor-ext/src/lib/utils.ts
+@@ -388,21 +388,37 @@ export const generateNodeId = customAlphabet(alphabet, 12);
+ export function copyToClipboard(text: string): void {
+   if ("clipboard" in navigator) {
+     navigator.clipboard.writeText(text).catch(() => {
+-      execCommandCopy(text);
++      try {
++        execCommandCopy(text);
++      } catch {
++        // Best effort: no other copy route is available.
++      }
+     });
+   } else {
+-    execCommandCopy(text);
++    try {
++      execCommandCopy(text);
++    } catch {
++      // Best effort: no other copy route is available.
++    }
+   }
+ }
+ 
+-export function execCommandCopy(text: string): void {
++/**
++ * Selection-based copy fallback. Returns true when the browser accepted the
++ * copy command, false when it refused it. The temporary textarea is always
++ * removed, even if an exception is thrown along the way.
++ */
++export function execCommandCopy(text: string): boolean {
+   const textarea = document.createElement("textarea");
+   textarea.value = text;
+   textarea.style.position = "fixed";
+   textarea.style.left = "-9999px";
+   textarea.style.top = "-9999px";
+   document.body.appendChild(textarea);
+-  textarea.select();
+-  document.execCommand("copy");
+-  document.body.removeChild(textarea);
++  try {
++    textarea.select();
++    return document.execCommand("copy");
++  } finally {
++    document.body.removeChild(textarea);
++  }
+ }

@@ -1,0 +1,5 @@
+Implement reliable clipboard failure reporting in this isolated WrenLore source snapshot. Work in the two existing TypeScript modules: the shared editor clipboard helpers and the React useClipboard hook. Keep their existing public API and normal success/reset/timeout behavior; add an optional onError(error: Error) to the hook.
+
+On plain HTTP or when the Clipboard API rejects a write, try the selection-based copy fallback. A browser refusal (execCommand returns false) is a real failure; an exception must also clean up the temporary textarea. The hook should report copied only when a route actually succeeds, clear stale success or error state between attempts, and call onError once on final failure. The editor's standalone copyToClipboard is fire-and-forget and must remain best-effort if neither route is available. The UI is outside this slice.
+
+Implement the change and run tests. You can add focused tests. Dependencies are preinstalled offline. From the project root run node --require ./bench/register.cjs --test test/*.cjs. The register file loads the checked-out TypeScript modules. Stop when you have a working patch and report what you tested.

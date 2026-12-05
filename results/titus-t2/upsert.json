@@ -1,0 +1,296 @@
+{
+  "stock": {
+    "agent_exit": 124,
+    "timed_out": true,
+    "wall_s": 3600.3,
+    "recorded_generation": 125730,
+    "main_prompt_text_sha256": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+    "first_task_request_ids_sha256": "363ccbb70dc5fca3887f9ba61c54552e7db8fa5e146e8d20475bd5a748909cad",
+    "first_task_seed": 1702,
+    "native_generations_including_auxiliary": 49,
+    "count_of_24576_token_generations": 2,
+    "seconds_decoding_24576_token_generations": 1241.03,
+    "first_source_edit_s": 2412.61,
+    "native_requests_with_explicit_hold": 47,
+    "native_32768_token_generations": 0,
+    "tool_counts": {
+      "shell": 17,
+      "grep": 7,
+      "read": 16,
+      "write": 1,
+      "edit": 3
+    },
+    "grade": {
+      "acceptance": {
+        "passed": 14,
+        "total": 14,
+        "skipped": 0,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      },
+      "regression": {
+        "passed": 157,
+        "total": 157,
+        "skipped": 0,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      },
+      "full": {
+        "passed": 1519,
+        "total": 1535,
+        "skipped": 16,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      }
+    },
+    "batch_probe": {
+      "rows": 200,
+      "writes": 2
+    }
+  },
+  "old": {
+    "agent_exit": 124,
+    "timed_out": true,
+    "wall_s": 3600.3,
+    "recorded_generation": 90932,
+    "main_prompt_text_sha256": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+    "first_task_request_ids_sha256": "363ccbb70dc5fca3887f9ba61c54552e7db8fa5e146e8d20475bd5a748909cad",
+    "first_task_seed": 1702,
+    "native_generations_including_auxiliary": 29,
+    "count_of_24576_token_generations": 3,
+    "seconds_decoding_24576_token_generations": 2521.651,
+    "first_source_edit_s": null,
+    "native_requests_with_explicit_hold": 26,
+    "native_32768_token_generations": 0,
+    "tool_counts": {
+      "shell": 5,
+      "grep": 6,
+      "read": 12,
+      "write": 1
+    },
+    "grade": {
+      "acceptance": {
+        "passed": 1,
+        "total": 14,
+        "skipped": 0,
+        "failed": [
+          "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[False]",
+          "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[True]",
+          "test_upsert_all_mixed_columns_same_pk_twice[False]",
+          "test_upsert_all_mixed_columns_same_pk_twice[True]",
+          "test_upsert_all_mixed_columns_across_chunks[False]",
+          "test_upsert_all_mixed_columns_across_chunks[True]",
+          "test_upsert_all_mixed_columns_with_conversions[False]",
+          "test_upsert_all_mixed_columns_with_conversions[True]",
+          "test_upsert_all_mixed_columns_with_hash_id[False]",
+          "test_upsert_all_mixed_columns_with_hash_id[True]",
+          "test_generator_composite_and_explicit_null[False]",
+          "test_generator_composite_and_explicit_null[True]",
+          "test_new_native_rows_get_db_default"
+        ],
+        "errors": [],
+        "rc": 1
+      },
+      "regression": {
+        "passed": 157,
+        "total": 157,
+        "skipped": 0,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      },
+      "full": {
+        "passed": 1519,
+        "total": 1535,
+        "skipped": 16,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      }
+    },
+    "batch_probe": null
+  },
+  "fixed": {
+    "agent_exit": 0,
+    "timed_out": false,
+    "wall_s": 2515.0,
+    "recorded_generation": 64992,
+    "main_prompt_text_sha256": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+    "first_task_request_ids_sha256": "363ccbb70dc5fca3887f9ba61c54552e7db8fa5e146e8d20475bd5a748909cad",
+    "first_task_seed": 1702,
+    "native_generations_including_auxiliary": 27,
+    "count_of_24576_token_generations": 2,
+    "seconds_decoding_24576_token_generations": 1677.702,
+    "first_source_edit_s": null,
+    "native_requests_with_explicit_hold": 25,
+    "native_32768_token_generations": 0,
+    "tool_counts": {
+      "shell": 8,
+      "grep": 6,
+      "read": 9
+    },
+    "grade": {
+      "acceptance": {
+        "passed": 1,
+        "total": 14,
+        "skipped": 0,
+        "failed": [
+          "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[False]",
+          "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[True]",
+          "test_upsert_all_mixed_columns_same_pk_twice[False]",
+          "test_upsert_all_mixed_columns_same_pk_twice[True]",
+          "test_upsert_all_mixed_columns_across_chunks[False]",
+          "test_upsert_all_mixed_columns_across_chunks[True]",
+          "test_upsert_all_mixed_columns_with_conversions[False]",
+          "test_upsert_all_mixed_columns_with_conversions[True]",
+          "test_upsert_all_mixed_columns_with_hash_id[False]",
+          "test_upsert_all_mixed_columns_with_hash_id[True]",
+          "test_generator_composite_and_explicit_null[False]",
+          "test_generator_composite_and_explicit_null[True]",
+          "test_new_native_rows_get_db_default"
+        ],
+        "errors": [],
+        "rc": 1
+      },
+      "regression": {
+        "passed": 157,
+        "total": 157,
+        "skipped": 0,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      },
+      "full": {
+        "passed": 1519,
+        "total": 1535,
+        "skipped": 16,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      }
+    },
+    "batch_probe": null
+  },
+  "reference": {
+    "agent_exit": 124,
+    "timed_out": true,
+    "wall_s": 3600.3,
+    "recorded_generation": 90498,
+    "main_prompt_text_sha256": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+    "first_task_request_ids_sha256": "363ccbb70dc5fca3887f9ba61c54552e7db8fa5e146e8d20475bd5a748909cad",
+    "first_task_seed": 1702,
+    "native_generations_including_auxiliary": 30,
+    "count_of_24576_token_generations": 0,
+    "seconds_decoding_24576_token_generations": 0.0,
+    "first_source_edit_s": 3235.01,
+    "native_requests_with_explicit_hold": 0,
+    "native_32768_token_generations": 2,
+    "tool_counts": {
+      "shell": 8,
+      "grep": 6,
+      "read": 11,
+      "edit": 1
+    },
+    "grade": {
+      "acceptance": {
+        "passed": 8,
+        "total": 14,
+        "skipped": 0,
+        "failed": [
+          "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[True]",
+          "test_upsert_all_mixed_columns_same_pk_twice[True]",
+          "test_upsert_all_mixed_columns_across_chunks[True]",
+          "test_upsert_all_mixed_columns_with_conversions[True]",
+          "test_upsert_all_mixed_columns_with_hash_id[True]",
+          "test_generator_composite_and_explicit_null[True]"
+        ],
+        "errors": [],
+        "rc": 1
+      },
+      "regression": {
+        "passed": 157,
+        "total": 157,
+        "skipped": 0,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      },
+      "full": {
+        "passed": 1519,
+        "total": 1535,
+        "skipped": 16,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      }
+    },
+    "batch_probe": {
+      "rows": 200,
+      "writes": 200
+    }
+  },
+  "talus": {
+    "agent_exit": 124,
+    "timed_out": true,
+    "wall_s": 3600.3,
+    "recorded_generation": 118020,
+    "main_prompt_text_sha256": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+    "first_task_request_ids_sha256": "363ccbb70dc5fca3887f9ba61c54552e7db8fa5e146e8d20475bd5a748909cad",
+    "first_task_seed": 1702,
+    "native_generations_including_auxiliary": 30,
+    "count_of_24576_token_generations": 0,
+    "seconds_decoding_24576_token_generations": 0.0,
+    "first_source_edit_s": null,
+    "native_requests_with_explicit_hold": 0,
+    "native_32768_token_generations": 1,
+    "tool_counts": {
+      "shell": 9,
+      "grep": 8,
+      "read": 10
+    },
+    "grade": {
+      "acceptance": {
+        "passed": 1,
+        "total": 14,
+        "skipped": 0,
+        "failed": [
+          "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[False]",
+          "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[True]",
+          "test_upsert_all_mixed_columns_same_pk_twice[False]",
+          "test_upsert_all_mixed_columns_same_pk_twice[True]",
+          "test_upsert_all_mixed_columns_across_chunks[False]",
+          "test_upsert_all_mixed_columns_across_chunks[True]",
+          "test_upsert_all_mixed_columns_with_conversions[False]",
+          "test_upsert_all_mixed_columns_with_conversions[True]",
+          "test_upsert_all_mixed_columns_with_hash_id[False]",
+          "test_upsert_all_mixed_columns_with_hash_id[True]",
+          "test_generator_composite_and_explicit_null[False]",
+          "test_generator_composite_and_explicit_null[True]",
+          "test_new_native_rows_get_db_default"
+        ],
+        "errors": [],
+        "rc": 1
+      },
+      "regression": {
+        "passed": 157,
+        "total": 157,
+        "skipped": 0,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      },
+      "full": {
+        "passed": 1519,
+        "total": 1535,
+        "skipped": 16,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      }
+    },
+    "batch_probe": null
+  }
+}

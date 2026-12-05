@@ -1,0 +1,43 @@
+{
+  "task": "WrenLore clipboard fallback and React hook",
+  "source_parent": "32a905e16907fd1638a95ea70336e453cd365eca",
+  "shipped_control": "3f6044b78dbd7b60fd7329c4d568ec4ac58d9e34",
+  "wrenlore_pr": 154,
+  "agent": "OpenCode",
+  "model": "Qwen4-35B-A3B UD-Q4_K_XL",
+  "passes": 2,
+  "coding_limit_seconds": 1200,
+  "max_output_tokens_per_main_request": 8192,
+  "first_completed_edit_seconds": 631.1,
+  "run": {
+    "rc": 124,
+    "seconds": 1200.3,
+    "prompt_sha256": "c40fe1667f80837d738299e3851b8f36ed21cb22a63e1e24eb525547f7b7fbe9",
+    "session_last_update_seconds": 1199.249,
+    "idle_outcome": "interrupted",
+    "assistant_rows": 18,
+    "recorded_generated_tokens": 31938
+  },
+  "patch_sha256": "db5ab3a20d7c1075e7b1fbfde0c6f12918fc7240488f1c76b5ad4c84afa4e8d4",
+  "controls": {
+    "baseline": {
+      "passed": 6,
+      "total": 13,
+      "contract_typecheck": "failed"
+    },
+    "work": {
+      "passed": 11,
+      "total": 13,
+      "contract_typecheck": "failed"
+    },
+    "shipped": {
+      "passed": 13,
+      "total": 13,
+      "contract_typecheck": "passed"
+    }
+  },
+  "candidate_failures": [
+    "Selection-based helper changed the public void return to boolean and returns false on refusal. The runtime failure check and TypeScript contract check fail.",
+    "A clipboard object without writeText raises TypeError before the hook reaches its fallback."
+  ]
+}

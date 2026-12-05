@@ -1,0 +1,30 @@
+{
+  "verified_utc": "2026-12-05T22:14:37+00:00",
+  "client": "Kobe, configured OpenCode provider and default model",
+  "model": "qwen3.8-flash-next-unsloth-ud-q4_k_xl",
+  "listed_model_count": 1,
+  "health_loaded": true,
+  "context_capacity": 262144,
+  "authenticated_chat_http_status": 200,
+  "prompt": "Reply with only the result of 19 plus 23.",
+  "response": "42",
+  "finish_reason": "stop",
+  "seconds": 0.74,
+  "strata_release": "v0.2.27",
+  "fork_release_source": "70d5db3a2f127677409fda8dec2ab224a98d9077",
+  "engine_sha256": "4fcabb6c9dc4370e3423dc4cd14bbe97d5c65053f02967d478c522d82d631e34",
+  "adapter_revision": "6dd1db3e9e66ae80e29cfc816f604cc0960e0cec",
+  "adapter_sha256": "021b46c882468bd623b81a887ebd3ed2dcbc4c3a00a53e1ebb3b7c1d21230602",
+  "sidecar_sha256": "18abd13b055cfa771783d9141380b9f27cd800b1da2613f620a1fd86eacaf8b7",
+  "native_passes": 2,
+  "native_lora_hooks": 210,
+  "core_layers_half_open": [
+    16,
+    32
+  ],
+  "coda_layers": 8,
+  "adapter_mode": "gated_workspace",
+  "dedicated_t2_spill_directory": true,
+  "user_service_enabled": true,
+  "user_service_active": true
+}
