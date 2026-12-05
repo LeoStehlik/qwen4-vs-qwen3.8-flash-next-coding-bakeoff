@@ -27,6 +27,12 @@ One AMD Ryzen AI Max+ 395 with 128 GB of unified memory and a Radeon 8060S serve
 
 Both OpenCode configurations advertised 245,760 context tokens and a per-response output limit of 32,768. The common request settings were temperature 0.2, top-p 0.95, top-k 20, min-p 0, presence penalty 0 and repeat penalty 1. Sampling used no fixed seed. The Flash-Next launch verified the effective engine arguments included both the adapter and two passes. Quantized weight revisions, shard hashes, runtime options and the adapter checksum are recorded separately. [Serving manifest](../environment/serving.json) · [Flash-Next loop deployment research](https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/strata-flash-next-loop)
 
+### Which Strata build the benchmark used
+
+The Flash-Next attempts used the **Skeptikal Techie (Leo) HIP build** at `6f09a62`. It includes upstream cache fixes #7382 and #7346, the AMD port of Alexey Fateev’s adapter, and checkpoint identities that include the adapter fingerprint, pass count and LoopCD weight. The executable matched the fork’s gfx1151 release by SHA-256. The trained adapter and matching JSON are separate artifacts. [Fork and build differences](https://github.com/LeoStehlik/Strata#what-i-adapted) · [Engine release](https://github.com/LeoStehlik/Strata/releases/tag/tiercel-loop-gfx1151-v1) · [Pinned adapter files](https://huggingface.co/alesha-pro/Looped-Qwen3.8-Flash-Next/tree/6dd1db3e9e66ae80e29cfc816f604cc0960e0cec)
+
+For each Flash-Next ticket we loaded the adapter with `--loop-passes 2` and kept that setting for the whole attempt. The optional API picker also exposes one-pass and three-pass modes. Alternating pass counts on a shared worker had previously caused 101–144 second reloads. Those mode switches were outside this coding comparison. [Mixed-client trace](https://github.com/LeoStehlik/qwen3.8-strix-halo/blob/main/experiments/strata-flash-next-loop/interleaved-clients-2026-12-02.md)
+
 ## What the agent could see
 
 Each attempt started in a newly initialized Git repository made from the pinned source archive. It contained one initial commit, the project's existing tests and the local development tools. Each attempt also got a fresh OpenCode home. The container used `--network none` and reached only the selected model through a mounted Unix socket. The held-out tests, upstream solution, other attempts and their scores were outside the container. Every run used the same standalone automatic tool permissions and proceeded without hints or manual steering.
