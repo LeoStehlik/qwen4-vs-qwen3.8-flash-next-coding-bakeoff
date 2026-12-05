@@ -1,0 +1,478 @@
+{
+  "repository": "https://github.com/simonw/sqlite-utils",
+  "opencode": "2.3.2",
+  "tasks": {
+    "upsert": {
+      "base": "8c3da23ae856055a67bb5325364e52fde8074ec4",
+      "reference": "9d624188ef046b69872e708cc8dc3556e19fba26"
+    },
+    "checks": {
+      "base": "f726ea4a65c3ce9eaff67057908ee8f2fe7f81e0",
+      "reference": "b37b8cf8c83515a022e7ec0b1599004bb2f7eb55"
+    }
+  },
+  "limit_seconds": 3600,
+  "test_orders": [
+    [
+      "qwen4",
+      "upsert"
+    ],
+    [
+      "flash-next-2p",
+      "upsert"
+    ],
+    [
+      "flash-next-2p",
+      "checks"
+    ],
+    [
+      "qwen4",
+      "checks"
+    ]
+  ],
+  "runner_image": "sha256:7afcf385b1344b322956494cc9590eb8bcc31aada44e80840c5284ea21f274cf",
+  "results": {
+    "baseline": {
+      "upsert": {
+        "scored": {
+          "acceptance": {
+            "passed": 1,
+            "total": 14,
+            "skipped": 0,
+            "failed": [
+              "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[False]",
+              "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[True]",
+              "test_upsert_all_mixed_columns_same_pk_twice[False]",
+              "test_upsert_all_mixed_columns_same_pk_twice[True]",
+              "test_upsert_all_mixed_columns_across_chunks[False]",
+              "test_upsert_all_mixed_columns_across_chunks[True]",
+              "test_upsert_all_mixed_columns_with_conversions[False]",
+              "test_upsert_all_mixed_columns_with_conversions[True]",
+              "test_upsert_all_mixed_columns_with_hash_id[False]",
+              "test_upsert_all_mixed_columns_with_hash_id[True]",
+              "test_generator_composite_and_explicit_null[False]",
+              "test_generator_composite_and_explicit_null[True]",
+              "test_new_native_rows_get_db_default"
+            ]
+          },
+          "regression": {
+            "passed": 157,
+            "total": 157,
+            "skipped": 0,
+            "failed": []
+          }
+        },
+        "full": {
+          "rc": 0,
+          "passed": 1519,
+          "total": 1535,
+          "skipped": 16,
+          "failed": []
+        }
+      },
+      "checks": {
+        "scored": {
+          "acceptance": {
+            "passed": 0,
+            "total": 15,
+            "skipped": 0,
+            "failed": [
+              "test_introspection_order_names_and_grouping",
+              "test_source_offsets_and_fake_tokens",
+              "test_literal_options[s IN ('one','it''s two')-expected0]",
+              "test_literal_options[s IN (1,2,3)-expected1]",
+              "test_literal_options[s IN ('a') AND flag=1-None]",
+              "test_literal_options[flag IN (1,2)-None]",
+              "test_literal_options[s IN (lower('A'),'b')-None]",
+              "test_missing_and_virtual",
+              "test_transform_keeps_data_and_enforces_both_checks",
+              "test_rename_handles_literals_functions_quoted_names",
+              "test_rename_ignores_collation_and_cast_type",
+              "test_line_comment_newline_and_enforcement",
+              "test_drop_owning_column_preserves_unrelated_check",
+              "test_drop_referenced_column_atomic",
+              "test_reorder_rename_and_remove_comments"
+            ]
+          },
+          "regression": {
+            "passed": 179,
+            "total": 179,
+            "skipped": 0,
+            "failed": []
+          }
+        },
+        "full": {
+          "rc": 0,
+          "passed": 1385,
+          "total": 1401,
+          "skipped": 16,
+          "failed": []
+        }
+      }
+    },
+    "upstream": {
+      "upsert": {
+        "scored": {
+          "acceptance": {
+            "passed": 14,
+            "total": 14,
+            "skipped": 0,
+            "failed": []
+          },
+          "regression": {
+            "passed": 168,
+            "total": 168,
+            "skipped": 0,
+            "failed": []
+          }
+        }
+      },
+      "checks": {
+        "scored": {
+          "acceptance": {
+            "passed": 15,
+            "total": 15,
+            "skipped": 0,
+            "failed": []
+          },
+          "regression": {
+            "passed": 191,
+            "total": 191,
+            "skipped": 0,
+            "failed": []
+          }
+        }
+      }
+    },
+    "qwen4": {
+      "upsert": {
+        "scored": {
+          "acceptance": {
+            "passed": 14,
+            "total": 14,
+            "skipped": 0,
+            "failed": []
+          },
+          "regression": {
+            "passed": 157,
+            "total": 157,
+            "skipped": 0,
+            "failed": []
+          }
+        },
+        "full": {
+          "rc": 0,
+          "passed": 1519,
+          "total": 1535,
+          "skipped": 16,
+          "failed": []
+        },
+        "model_tests": {
+          "test_functions": [
+            "tests/test_upsert.py::test_upsert_all_partial_records_do_not_erase_other_columns",
+            "tests/test_upsert.py::test_upsert_all_partial_records_explicit_none_writes_null",
+            "tests/test_upsert.py::test_upsert_all_partial_records_new_rows_get_defaults_or_null",
+            "tests/test_upsert.py::test_upsert_all_repeated_pk_applied_in_input_order",
+            "tests/test_upsert.py::test_upsert_all_repeated_pk_mixed_key_sets_in_input_order",
+            "tests/test_upsert.py::test_upsert_all_partial_records_across_batch_boundaries",
+            "tests/test_upsert.py::test_upsert_all_single_pass_iterable",
+            "tests/test_upsert.py::test_upsert_all_partial_records_compound_pk",
+            "tests/test_upsert.py::test_upsert_all_partial_records_hash_id",
+            "tests/test_upsert.py::test_upsert_all_partial_records_with_conversions",
+            "tests/test_upsert.py::test_upsert_all_homogeneous_batch_is_single_statement",
+            "tests/test_upsert.py::test_upsert_all_groups_consecutive_runs",
+            "tests/test_upsert.py::test_insert_all_partial_records_still_writes_null"
+          ],
+          "base": {
+            "pass": 8,
+            "fail": 15,
+            "error": 0,
+            "skip": 0,
+            "rc": 1
+          },
+          "candidate": {
+            "pass": 23,
+            "fail": 0,
+            "error": 0,
+            "skip": 0,
+            "rc": 0
+          }
+        },
+        "mixed_batch_probe": {
+          "rows": 200,
+          "writes": 2
+        },
+        "opencode": {
+          "rc": 0,
+          "model": "qwen4-35b-a3b-ud-q4_k_xl",
+          "idle": "succeeded",
+          "calls": 59,
+          "tokens": 85910,
+          "tools": {
+            "shell": 31,
+            "grep": 11,
+            "read": 18,
+            "write": 1,
+            "edit": 6
+          },
+          "session_last_update_seconds": 1499.1
+        },
+        "timed_out": false,
+        "scored_seconds": 1499.1,
+        "recorded_generated_tokens": 85910,
+        "token_count_is_lower_bound": false,
+        "patch_sha256": "e790859ddea7a6e47298148aba60d83039805dc389b757b386a7c84d2cc7a879",
+        "diffstat": [
+          "101\t48\tsqlite_utils/db.py",
+          "218\t0\ttests/test_upsert.py"
+        ]
+      },
+      "checks": {
+        "scored": {
+          "acceptance": {
+            "passed": 8,
+            "total": 15,
+            "skipped": 0,
+            "failed": [
+              "test_transform_keeps_data_and_enforces_both_checks",
+              "test_rename_handles_literals_functions_quoted_names",
+              "test_rename_ignores_collation_and_cast_type",
+              "test_line_comment_newline_and_enforcement",
+              "test_drop_owning_column_preserves_unrelated_check",
+              "test_drop_referenced_column_atomic",
+              "test_reorder_rename_and_remove_comments"
+            ]
+          },
+          "regression": {
+            "passed": 179,
+            "total": 179,
+            "skipped": 0,
+            "failed": []
+          }
+        },
+        "full": {
+          "rc": 0,
+          "passed": 1385,
+          "total": 1401,
+          "skipped": 16,
+          "failed": []
+        },
+        "model_tests": {
+          "test_functions": []
+        },
+        "sequence_type_probe": "7 failed, 8 passed in 0.45s",
+        "opencode": {
+          "rc": 124,
+          "model": "qwen4-35b-a3b-ud-q4_k_xl",
+          "idle": null,
+          "calls": 46,
+          "tokens": 203928,
+          "tools": {
+            "shell": 11,
+            "glob": 1,
+            "grep": 10,
+            "read": 25,
+            "write": 1,
+            "edit": 3
+          },
+          "session_last_update_seconds": 3472.8
+        },
+        "timed_out": true,
+        "scored_seconds": 3600,
+        "recorded_generated_tokens": 203928,
+        "token_count_is_lower_bound": true,
+        "patch_sha256": "56614f94182d942bce4562780ac8a56840af3cec33e35ad12375511b16d7de92",
+        "diffstat": [
+          "413\t0\tsqlite_utils/db.py"
+        ]
+      }
+    },
+    "flash-next-2p": {
+      "upsert": {
+        "scored": {
+          "acceptance": {
+            "passed": 14,
+            "total": 14,
+            "skipped": 0,
+            "failed": []
+          },
+          "regression": {
+            "passed": 157,
+            "total": 157,
+            "skipped": 0,
+            "failed": []
+          }
+        },
+        "full": {
+          "rc": 0,
+          "passed": 1519,
+          "total": 1535,
+          "skipped": 16,
+          "failed": []
+        },
+        "model_tests": {
+          "test_functions": [
+            "tests/test_upsert.py::test_upsert_all_partial_records_preserves_omitted_columns",
+            "tests/test_upsert.py::test_upsert_all_partial_records_repeated_pk_in_input_order",
+            "tests/test_upsert.py::test_upsert_all_partial_records_across_batch_boundaries",
+            "tests/test_upsert.py::test_upsert_all_partial_records_single_pass_iterable",
+            "tests/test_upsert.py::test_upsert_all_partial_records_new_row_uses_defaults",
+            "tests/test_upsert.py::test_upsert_all_partial_records_compound_pk",
+            "tests/test_upsert.py::test_upsert_all_partial_records_with_hash_id_columns",
+            "tests/test_upsert.py::test_upsert_all_partial_records_with_conversions",
+            "tests/test_upsert.py::test_upsert_all_homogeneous_batch_uses_single_query",
+            "tests/test_upsert.py::test_upsert_all_partial_records_use_one_query_per_record"
+          ],
+          "base": {
+            "pass": 3,
+            "fail": 15,
+            "error": 0,
+            "skip": 0,
+            "rc": 1
+          },
+          "candidate": {
+            "pass": 18,
+            "fail": 0,
+            "error": 0,
+            "skip": 0,
+            "rc": 0
+          }
+        },
+        "mixed_batch_probe": {
+          "rows": 200,
+          "writes": 200
+        },
+        "opencode": {
+          "rc": 0,
+          "model": "qwen3.8-flash-next-unsloth-ud-q4_k_xl",
+          "idle": "succeeded",
+          "calls": 25,
+          "tokens": 16822,
+          "tools": {
+            "shell": 11,
+            "glob": 1,
+            "grep": 4,
+            "read": 7,
+            "edit": 4
+          },
+          "session_last_update_seconds": 639.0
+        },
+        "timed_out": false,
+        "scored_seconds": 639.0,
+        "recorded_generated_tokens": 16822,
+        "token_count_is_lower_bound": false,
+        "patch_sha256": "cf3203519f9cf4d4257900da1cfe2e9713efa0cc9dc1e475d57e033f24b43bb1",
+        "diffstat": [
+          "68\t18\tsqlite_utils/db.py",
+          "222\t0\ttests/test_upsert.py"
+        ]
+      },
+      "checks": {
+        "scored": {
+          "acceptance": {
+            "passed": 13,
+            "total": 15,
+            "skipped": 0,
+            "failed": [
+              "test_literal_options[s IN ('one','it''s two')-expected0]",
+              "test_literal_options[s IN (1,2,3)-expected1]"
+            ]
+          },
+          "regression": {
+            "passed": 179,
+            "total": 179,
+            "skipped": 0,
+            "failed": []
+          }
+        },
+        "full": {
+          "rc": 0,
+          "passed": 1385,
+          "total": 1401,
+          "skipped": 16,
+          "failed": []
+        },
+        "model_tests": {
+          "test_functions": [
+            "tests/test_checks.py::test_checks_column_and_table_level",
+            "tests/test_checks.py::test_checks_are_hashable_dataclasses",
+            "tests/test_checks.py::test_column_checks_grouped_by_column",
+            "tests/test_checks.py::test_table_checks",
+            "tests/test_checks.py::test_multiple_checks_per_column_in_source_order",
+            "tests/test_checks.py::test_checks_missing_table",
+            "tests/test_checks.py::test_checks_virtual_table",
+            "tests/test_checks.py::test_checks_quoted_identifiers",
+            "tests/test_checks.py::test_checks_options",
+            "tests/test_checks.py::test_checks_options_none_for_table_level",
+            "tests/test_checks.py::test_checks_ignores_comments_and_strings",
+            "tests/test_checks.py::test_transform_preserves_checks_and_enforcement",
+            "tests/test_checks.py::test_transform_preserves_named_checks",
+            "tests/test_checks.py::test_transform_rename_rewrites_column_references",
+            "tests/test_checks.py::test_transform_rename_rewrites_table_level_and_owned_column",
+            "tests/test_checks.py::test_transform_rename_skips_functions_collate_cast_and_keywords",
+            "tests/test_checks.py::test_transform_rename_rewrites_quoted_keyword_column",
+            "tests/test_checks.py::test_transform_rename_to_keyword_quotes_bare_references",
+            "tests/test_checks.py::test_transform_column_order_moves_checks_with_columns",
+            "tests/test_checks.py::test_transform_preserves_column_comments",
+            "tests/test_checks.py::test_transform_drops_comments_with_dropped_column",
+            "tests/test_checks.py::test_transform_drop_owned_column_drops_only_its_checks",
+            "tests/test_checks.py::test_transform_dropped_column_referenced_raises",
+            "tests/test_checks.py::test_transform_table_level_check_referencing_dropped_column_raises",
+            "tests/test_checks.py::test_transform_with_foreign_keys_argument_preserves_checks",
+            "tests/test_checks.py::test_transform_strict_table_preserves_checks",
+            "tests/test_checks.py::test_transform_keep_table_preserves_checks"
+          ],
+          "base": {
+            "pass": 0,
+            "fail": 0,
+            "error": 1,
+            "skip": 0,
+            "rc": 4
+          },
+          "candidate": {
+            "pass": 50,
+            "fail": 0,
+            "error": 0,
+            "skip": 0,
+            "rc": 0
+          }
+        },
+        "sequence_type_probe": "15 passed in 0.46s",
+        "opencode": {
+          "rc": 0,
+          "model": "qwen3.8-flash-next-unsloth-ud-q4_k_xl",
+          "idle": "succeeded",
+          "calls": 93,
+          "tokens": 65672,
+          "tools": {
+            "shell": 44,
+            "glob": 1,
+            "grep": 10,
+            "read": 17,
+            "edit": 35,
+            "write": 1
+          },
+          "session_last_update_seconds": 2200.1
+        },
+        "timed_out": false,
+        "scored_seconds": 2200.1,
+        "recorded_generated_tokens": 65672,
+        "token_count_is_lower_bound": false,
+        "patch_sha256": "e771b411b95ef1e5f3d6ee44b7746ca4e7e643a1edff371d4c512b72c377cee8",
+        "diffstat": [
+          "7\t0\tdocs/reference.rst",
+          "739\t24\tsqlite_utils/db.py",
+          "386\t0\ttests/test_checks.py"
+        ]
+      }
+    }
+  },
+  "runtime_descriptions": {
+    "qwen4": "UD-Q4_K_XL, llama.cpp b12995 Vulkan + draft-mtp (2 draft tokens), thinking enabled (native high)",
+    "flash-next-2p": "UD-Q4_K_XL, Strata 0.2.23 HIP-Halo + DFlash2, T=2 adapter and xhigh"
+  },
+  "recorded_utc_dates": [
+    "2026-12-04",
+    "2026-12-05"
+  ]
+}

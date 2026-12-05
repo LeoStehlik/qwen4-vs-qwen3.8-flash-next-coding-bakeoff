@@ -1,0 +1,7 @@
+# Source attribution
+
+The benchmark uses two revisions of `sqlite-utils` by Simon Willison and contributors. The candidate patches contain context and edits to that project. The upstream project distributes its source under the Apache License, Version 2.0. A copy accompanies the upstream material in this repository. [Upstream project](https://github.com/simonw/sqlite-utils) · [Upstream license copy](LICENSES/sqlite-utils-Apache-2.0.txt)
+
+The first five parametrized test functions in the upsert acceptance suite are drawn from the upstream bulk-upsert fix. Each runs on the native and older upsert implementations. The functions cover omitted column values, repeated primary keys, chunks, conversions and generated hash IDs. The other four collected upsert cases add coverage for generators with a composite key and an explicit null, database defaults, and homogeneous batching. The schema task derives its public behavior from the upstream CHECK-constraint feature. [Upstream upsert change](https://github.com/simonw/sqlite-utils/pull/970) · [Upstream schema change](https://github.com/simonw/sqlite-utils/pull/835)
+
+The four patches are saved outputs of the named OpenCode runs. The research repository publishes diffs and evaluation fixtures. Weight shards and runtime binaries are obtained from their respective publishers. The manifest identifies their revisions and hashes. [Serving manifest](environment/serving.json)

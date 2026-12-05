@@ -1,0 +1,178 @@
+{
+  "hardware": {
+    "apu": "AMD Ryzen AI Max+ 395",
+    "gpu": "Radeon 8060S (gfx1151), integrated",
+    "installed_unified_memory_gb": 128,
+    "inference_host_kernel": "7.0.0-44-generic",
+    "agent_host": "separate x86-64 Linux machine"
+  },
+  "agent": {
+    "name": "OpenCode",
+    "version": "2.3.2",
+    "provider_package": "@ai-sdk/openai-compatible",
+    "compatibility": {
+      "reasoningField": "reasoning_content",
+      "maxTokensField": "max_tokens"
+    },
+    "context_limit": 245760,
+    "output_limit": 32768,
+    "temperature": 0.2,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0,
+    "presence_penalty": 0,
+    "repeat_penalty": 1,
+    "chat_template_kwargs": {
+      "enable_thinking": true
+    },
+    "run_mode": "run --standalone --auto",
+    "seed": "unset"
+  },
+  "qwen4": {
+    "model": "Qwen/Qwen4-35B-A3B",
+    "gguf": {
+      "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+      "files": [
+        {
+          "file": "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+          "sha256": "c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8",
+          "size": 24719106144
+        },
+        {
+          "file": "Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+          "size": 11520258240
+        }
+      ]
+    },
+    "quant": "UD-Q4_K_XL",
+    "backend": "llama.cpp Vulkan",
+    "build": "b12995",
+    "commit_prefix": "e86f02bcd",
+    "server_flags": [
+      "--parallel",
+      "1",
+      "--ctx-size",
+      "245760",
+      "--n-gpu-layers",
+      "all",
+      "--flash-attn",
+      "on",
+      "--cache-type-k",
+      "q8_0",
+      "--cache-type-v",
+      "q8_0",
+      "--batch-size",
+      "2048",
+      "--ubatch-size",
+      "512",
+      "--threads",
+      "16",
+      "--threads-batch",
+      "16",
+      "--jinja",
+      "--reasoning-format",
+      "auto",
+      "--metrics",
+      "--no-webui",
+      "--spec-type",
+      "draft-mtp",
+      "--spec-draft-n-max",
+      "2"
+    ],
+    "reasoning": "model native default high"
+  },
+  "flash-next-2p": {
+    "model": "Qwen3.8-Flash-Next",
+    "gguf": {
+      "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
+      "revision": "38bb39ee97821de2c9009abb7e93950eec396e66",
+      "files": [
+        {
+          "file": "Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf",
+          "bytes": 10946624,
+          "sha256": "4448186216b3af4cc558bbce2c3213f01608f8f8b2e5267a9767971dd3ec8082"
+        },
+        {
+          "file": "Qwen3.8-Flash-Next-UD-Q4_K_XL-00002-of-00004.gguf",
+          "bytes": 49859583136,
+          "sha256": "3f342f1c1580473f1ee94ddd5b28206e8c07a70fa1a366f59d1d6c922919a6c9"
+        },
+        {
+          "file": "Qwen3.8-Flash-Next-UD-Q4_K_XL-00003-of-00004.gguf",
+          "bytes": 49376141504,
+          "sha256": "56758f40269cad5cd9b0d3d6fbae0f40f6d5be6de49e4ab392dbe83157d9cbd3"
+        },
+        {
+          "file": "Qwen3.8-Flash-Next-UD-Q4_K_XL-00004-of-00004.gguf",
+          "bytes": 12087983520,
+          "sha256": "753bda48b98ba4f1636134a90a967de1b2d3908a236c026e464777342e53510a"
+        }
+      ]
+    },
+    "model_artifacts_repository": "https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/strata-flash-next-loop",
+    "quant": "UD-Q4_K_XL",
+    "backend": "Strata, HIP Halo",
+    "release": "0.2.23",
+    "runtime_source_commit": "6f09a626f1d067096a88e3c590e04ba2238918da",
+    "runtime_binary_sha256": "569f565783ccec27a0c6fa31a5b911c2b6f70f91a852ce3cf8e5ded9b164b398",
+    "adapter": {
+      "repo": "alesha-pro/Looped-Qwen3.8-Flash-Next",
+      "revision": "6dd1db3e9e66ae80e29cfc816f604cc0960e0cec",
+      "filename": "ckpt_final.safetensors",
+      "sha256": "021b46c882468bd623b81a887ebd3ed2dcbc4c3a00a53e1ebb3b7c1d21230602",
+      "passes": 2,
+      "core_layers_half_open": [
+        16,
+        32
+      ],
+      "coda": 8,
+      "registered_hooks": 210
+    },
+    "speculative_decoding": "DFlash2",
+    "engine_context_limit": 262144,
+    "slot_count": 1,
+    "reasoning_effort": "xhigh",
+    "expert_profile_sha256": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf",
+    "engine_args": [
+      "--pack",
+      "<model-pack-directory>",
+      "--native",
+      "<first-GGUF-shard>",
+      "--expert-profile",
+      "<expert-profile.bin>",
+      "--expert-cache",
+      "auto",
+      "--prefill",
+      "16384",
+      "--spec",
+      "4",
+      "--spec-min-p",
+      "0.5",
+      "--mtp",
+      "<draft-runtime-directory>",
+      "--max-context",
+      "262144",
+      "--kv",
+      "int8",
+      "--ple-io",
+      "mmap",
+      "--kv-resident",
+      "0",
+      "--vision",
+      "--vram-reserve-mib",
+      "700",
+      "--mmap-experts",
+      "--no-prefill-borrow",
+      "--tail-role-token",
+      "846",
+      "--loop-adapter",
+      "<ckpt_final.safetensors>",
+      "--loop-passes",
+      "2",
+      "--conversation-spill-dir",
+      "<empty-directory-for-this-attempt>"
+    ]
+  }
+}

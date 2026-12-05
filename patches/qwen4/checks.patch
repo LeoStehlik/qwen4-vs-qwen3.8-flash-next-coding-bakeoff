@@ -1,0 +1,431 @@
+diff --git a/sqlite_utils/db.py b/sqlite_utils/db.py
+index 5307931..c2b39c3 100644
+--- a/sqlite_utils/db.py
++++ b/sqlite_utils/db.py
+@@ -250,6 +250,386 @@ class ForeignKey:
+             )
+ 
+ 
++@dataclass
++class Check:
++    """
++    A ``CHECK`` constraint defined on a table.
++
++    Returned by :attr:`.Table.checks`, :attr:`.Table.column_checks` and
++    :attr:`.Table.table_checks`.
++
++    ``check``
++        The SQL expression inside the parentheses of the ``CHECK`` constraint.
++
++    ``name``
++        The constraint name from ``CONSTRAINT name CHECK (...)``, or an empty
++        string if the constraint is not named.
++
++    ``column``
++        The name of the column this constraint is attached to, for inline
++        column constraints. An empty string for table-level constraints.
++
++    ``options``
++        For constraints of the exact form ``column IN (literal, ...)`` where
++        ``column`` is the owning column, the list of decoded literal values.
++        ``None`` for any other form of constraint.
++
++    ``sql``
++        The original SQL fragment for the constraint, as it appears in the
++        table schema.
++
++    ``start`` and ``end``
++        The offsets of ``sql`` within :attr:`.Table.schema`, such that
++        ``table.schema[start:end] == check.sql``.
++    """
++
++    check: str
++    name: str
++    column: str
++    options: list | None
++    sql: str
++    start: int
++    end: int
++
++
++# Matches the start of a CREATE VIRTUAL TABLE statement - virtual tables do not
++# have CHECK constraints in the usual sense, so they yield no checks.
++_VIRTUAL_TABLE_RE = re.compile(r"\s*CREATE\s+VIRTUAL\s+TABLE\b", re.IGNORECASE)
++
++
++def _tokenize_sql(sql: str) -> list[tuple[str, str, int, int]]:
++    """
++    Tokenize a SQL string into a list of ``(type, value, start, end)`` tuples.
++
++    Types are ``ws`` (whitespace), ``comment``, ``string``, ``qident`` (quoted
++    identifier), ``word`` (unquoted identifier or keyword), ``number`` and
++    ``punct``. Positions are offsets into ``sql``.
++    """
++    tokens: list[tuple[str, str, int, int]] = []
++    i = 0
++    n = len(sql)
++    while i < n:
++        c = sql[i]
++        if c.isspace():
++            j = i + 1
++            while j < n and sql[j].isspace():
++                j += 1
++            tokens.append(("ws", sql[i:j], i, j))
++            i = j
++            continue
++        # Line comment: -- ... up to (not including) the newline
++        if c == "-" and i + 1 < n and sql[i + 1] == "-":
++            j = i + 2
++            while j < n and sql[j] != "\n":
++                j += 1
++            tokens.append(("comment", sql[i:j], i, j))
++            i = j
++            continue
++        # Block comment: /* ... */
++        if c == "/" and i + 1 < n and sql[i + 1] == "*":
++            j = i + 2
++            while j + 1 < n and not (sql[j] == "*" and sql[j + 1] == "/"):
++                j += 1
++            j = min(j + 2, n)
++            tokens.append(("comment", sql[i:j], i, j))
++            i = j
++            continue
++        # String literal: '...' with '' as an escaped quote
++        if c == "'":
++            j = i + 1
++            while j < n:
++                if sql[j] == "'":
++                    if j + 1 < n and sql[j + 1] == "'":
++                        j += 2
++                        continue
++                    j += 1
++                    break
++                j += 1
++            else:
++                j = n
++            tokens.append(("string", sql[i:j], i, j))
++            i = j
++            continue
++        # Double-quoted identifier: "..." with "" as an escaped quote
++        if c == '"':
++            j = i + 1
++            while j < n:
++                if sql[j] == '"':
++                    if j + 1 < n and sql[j + 1] == '"':
++                        j += 2
++                        continue
++                    j += 1
++                    break
++                j += 1
++            else:
++                j = n
++            tokens.append(("qident", sql[i:j], i, j))
++            i = j
++            continue
++        # Backtick-quoted identifier: `...`
++        if c == "`":
++            j = i + 1
++            while j < n and sql[j] != "`":
++                j += 1
++            j = min(j + 1, n)
++            tokens.append(("qident", sql[i:j], i, j))
++            i = j
++            continue
++        # Bracket-quoted identifier: [...]
++        if c == "[":
++            j = i + 1
++            while j < n and sql[j] != "]":
++                j += 1
++            j = min(j + 1, n)
++            tokens.append(("qident", sql[i:j], i, j))
++            i = j
++            continue
++        # Number
++        if c.isdigit() or (c == "." and i + 1 < n and sql[i + 1].isdigit()):
++            j = i
++            while j < n and (sql[j].isdigit() or sql[j] == "."):
++                j += 1
++            # Optional exponent
++            if j < n and sql[j] in "eE":
++                k = j + 1
++                if k < n and sql[k] in "+-":
++                    k += 1
++                if k < n and sql[k].isdigit():
++                    j = k
++                    while j < n and sql[j].isdigit():
++                        j += 1
++            tokens.append(("number", sql[i:j], i, j))
++            i = j
++            continue
++        # Word: unquoted identifier or keyword
++        if c.isalpha() or c == "_" or c == "$" or ord(c) > 127:
++            j = i
++            while j < n and (
++                sql[j].isalnum() or sql[j] in "_$" or ord(sql[j]) > 127
++            ):
++                j += 1
++            tokens.append(("word", sql[i:j], i, j))
++            i = j
++            continue
++        # Any other punctuation / operator, one character at a time
++        tokens.append(("punct", c, i, i + 1))
++        i += 1
++    return tokens
++
++
++def _unquote_identifier(value: str) -> str:
++    """Remove SQLite quoting from an identifier token, unescaping doubled quotes."""
++    if len(value) >= 2:
++        if value[0] == '"' and value[-1] == '"':
++            return value[1:-1].replace('""', '"')
++        if value[0] == "`" and value[-1] == "`":
++            return value[1:-1].replace("``", "`")
++        if value[0] == "[" and value[-1] == "]":
++            return value[1:-1]
++    return value
++
++
++def _find_matching_paren(sig: list, open_idx: int) -> int | None:
++    """
++    Given a list of significant tokens and the index of a ``(`` token, return
++    the index of the matching ``)`` token, or ``None`` if there is none.
++    """
++    depth = 0
++    for idx in range(open_idx, len(sig)):
++        if sig[idx][0] == "punct" and sig[idx][1] == "(":
++            depth += 1
++        elif sig[idx][0] == "punct" and sig[idx][1] == ")":
++            depth -= 1
++            if depth == 0:
++                return idx
++    return None
++
++
++def _decode_check_literal(tok: tuple) -> tuple[bool, object]:
++    """
++    Decode a single SQL literal token into a Python value. Returns
++    ``(False, None)`` if the token is not a simple literal.
++    """
++    ttype, tval = tok[0], tok[1]
++    if ttype == "number":
++        if "." in tval or "e" in tval.lower():
++            return True, float(tval)
++        return True, int(tval)
++    if ttype == "string":
++        return True, tval[1:-1].replace("''", "'")
++    if ttype == "word":
++        upper = tval.upper()
++        if upper == "NULL":
++            return True, None
++        if upper == "TRUE":
++            return True, 1
++        if upper == "FALSE":
++            return True, 0
++    return False, None
++
++
++def _parse_check_options(expr: str, owning_column: str) -> list | None:
++    """
++    If ``expr`` is exactly ``column IN (literal, ...)`` where ``column`` matches
++    ``owning_column`` (case-insensitively, as SQLite does), return the list of
++    decoded literal values. Otherwise return ``None``.
++    """
++    if not owning_column:
++        return None
++    sig = [t for t in _tokenize_sql(expr) if t[0] not in ("ws", "comment")]
++    # Need at least: column IN ( literal )
++    if len(sig) < 4:
++        return None
++    col_tok = sig[0]
++    if col_tok[0] not in ("word", "qident"):
++        return None
++    col_name = _unquote_identifier(col_tok[1])
++    if fold_identifier_case(col_name) != fold_identifier_case(owning_column):
++        return None
++    if not (sig[1][0] == "word" and sig[1][1].upper() == "IN"):
++        return None
++    if not (sig[2][0] == "punct" and sig[2][1] == "("):
++        return None
++    if not (sig[-1][0] == "punct" and sig[-1][1] == ")"):
++        return None
++    middle = sig[3:-1]
++    values: list = []
++    current: list = []
++
++    def flush() -> bool:
++        # Each element must be a single literal, optionally preceded by a unary
++        # minus sign for negative numbers.
++        nonlocal current
++        tokens = current
++        current = []
++        sign = 1
++        if len(tokens) == 2 and tokens[0][0] == "punct" and tokens[0][1] == "-":
++            tokens = tokens[1:]
++            sign = -1
++        if len(tokens) != 1:
++            return False
++        ok, val = _decode_check_literal(tokens[0])
++        if not ok:
++            return False
++        if sign == -1:
++            if isinstance(val, bool):
++                return False
++            if isinstance(val, int):
++                val = -val
++            elif isinstance(val, float):
++                val = -val
++            else:
++                return False
++        values.append(val)
++        return True
++
++    for tok in middle:
++        if tok[0] == "punct" and tok[1] == ",":
++            if not flush():
++                return None
++        else:
++            current.append(tok)
++    if not flush():
++        return None
++    return values
++
++
++def _parse_table_checks(schema: str) -> list[Check]:
++    """
++    Parse a ``CREATE TABLE`` schema and return its ``CHECK`` constraints in
++    source order. Returns an empty list for empty schemas and virtual tables.
++    """
++    if not schema or not schema.strip():
++        return []
++    if _VIRTUAL_TABLE_RE.match(schema):
++        return []
++    tokens = _tokenize_sql(schema)
++    # The column/constraint list is the first top-level parenthesised group
++    open_idx = None
++    for idx, tok in enumerate(tokens):
++        if tok[0] == "punct" and tok[1] == "(":
++            open_idx = idx
++            break
++    if open_idx is None:
++        return []
++    close_idx = _find_matching_paren(tokens, open_idx)
++    if close_idx is None:
++        return []
++    body = tokens[open_idx + 1 : close_idx]
++    # Split the body into items on top-level commas
++    items: list[list] = []
++    current: list = []
++    depth = 0
++    for tok in body:
++        if tok[0] == "punct" and tok[1] == "(":
++            depth += 1
++        elif tok[0] == "punct" and tok[1] == ")":
++            depth -= 1
++        if tok[0] == "punct" and tok[1] == "," and depth == 0:
++            items.append(current)
++            current = []
++        else:
++            current.append(tok)
++    if current:
++        items.append(current)
++
++    constraint_keywords = {"CONSTRAINT", "CHECK", "UNIQUE", "PRIMARY", "FOREIGN"}
++    checks: list[Check] = []
++    for item in items:
++        sig = [t for t in item if t[0] not in ("ws", "comment")]
++        if not sig:
++            continue
++        first = sig[0]
++        # A table-level constraint starts with a constraint keyword; anything
++        # else is a column definition whose first token is the column name.
++        is_table_constraint = (
++            first[0] == "word" and first[1].upper() in constraint_keywords
++        )
++        owning_column = ""
++        if not is_table_constraint and first[0] in ("word", "qident"):
++            owning_column = _unquote_identifier(first[1])
++        # Find every CHECK (...) within this item
++        i = 0
++        while i < len(sig):
++            tok = sig[i]
++            if tok[0] == "word" and tok[1].upper() == "CHECK" and (
++                i + 1 < len(sig)
++                and sig[i + 1][0] == "punct"
++                and sig[i + 1][1] == "("
++            ):
++                open_p = sig[i + 1]
++                close_p_idx = _find_matching_paren(sig, i + 1)
++                if close_p_idx is not None:
++                    close_p = sig[close_p_idx]
++                    expr = schema[open_p[3] : close_p[2]]
++                    constraint_name = ""
++                    fragment_start = tok[2]
++                    # A preceding "CONSTRAINT name" names this constraint
++                    if (
++                        i >= 2
++                        and sig[i - 1][0] in ("word", "qident")
++                        and sig[i - 2][0] == "word"
++                        and sig[i - 2][1].upper() == "CONSTRAINT"
++                    ):
++                        constraint_name = _unquote_identifier(sig[i - 1][1])
++                        fragment_start = sig[i - 2][2]
++                    checks.append(
++                        Check(
++                            check=expr,
++                            name=constraint_name,
++                            column=owning_column,
++                            options=_parse_check_options(expr, owning_column),
++                            sql=schema[fragment_start : close_p[3]],
++                            start=fragment_start,
++                            end=close_p[3],
++                        )
++                    )
++                    i = close_p_idx + 1
++                    continue
++            i += 1
++    return checks
++
++
+ def _fk_actions_sql(fk: ForeignKey) -> str:
+     "ON UPDATE/ON DELETE clauses for a foreign key, or an empty string."
+     actions = ""
+@@ -2272,6 +2652,39 @@ class Table(Queryable):
+             )
+         return fks
+ 
++    @property
++    def checks(self) -> list[Check]:
++        """
++        List of :ref:`Check <reference_db_check>` constraints defined on this
++        table, in the order they appear in the table schema.
++
++        Returns an empty list if the table does not exist or is a virtual table.
++        """
++        if not self.exists():
++            return []
++        return _parse_table_checks(self.schema)
++
++    @property
++    def column_checks(self) -> dict[str, list[Check]]:
++        """
++        ``{column_name: [Check, ...]}`` dictionary of the ``CHECK`` constraints
++        that are attached to each column (inline column constraints), in schema
++        order. Columns without any ``CHECK`` constraints are not included.
++        """
++        result: dict[str, list[Check]] = {}
++        for check in self.checks:
++            if check.column:
++                result.setdefault(check.column, []).append(check)
++        return result
++
++    @property
++    def table_checks(self) -> list[Check]:
++        """
++        List of table-level ``CHECK`` constraints - those that are not attached
++        to a specific column - in schema order.
++        """
++        return [check for check in self.checks if not check.column]
++
+     @property
+     def virtual_table_using(self) -> str | None:
+         "Type of virtual table, or ``None`` if this is not a virtual table."

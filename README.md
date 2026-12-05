@@ -1,0 +1,49 @@
+# Qwen4 vs Qwen3.8 Flash-Next on real coding tasks
+
+**Two-pass Flash-Next was the better OpenCode coding agent on these two tickets. Qwen4 produced the better batching implementation.** On a single 128 GB AMD Strix Halo machine, Flash-Next finished a SQLite data-loss fix and a schema feature in **47m 19s combined**. Qwen4 solved the data-loss ticket in 24m 59s. After one hour on the feature, it could inspect a constraint but could still lose that constraint when rebuilding the table.
+
+This experiment scores code that runs. Each model received the same two independent tickets from Simon Willison’s `sqlite-utils`, a fresh checkout for each attempt, and one hour per ticket. The held-out tests ran after the agent stopped. [Bulk-update work upstream](https://github.com/simonw/sqlite-utils/pull/970) · [Schema feature upstream](https://github.com/simonw/sqlite-utils/pull/835)
+
+## Results
+
+| Ticket | Model as served | Exact acceptance | Coding time | Generated tokens | Original suite passed |
+|---|---|---:|---:|---:|---:|
+| Partial bulk upserts | Qwen4-35B-A3B | 14/14 | 24m 59s | 85,910 | 1,519 |
+| Partial bulk upserts | Qwen3.8 Flash-Next, 2 passes | 14/14 | **10m 39s** | **16,822** | 1,519 |
+| SQLite `CHECK` constraints | Qwen4-35B-A3B | 8/15 | 60m cutoff | ≥203,928 | 1,385 |
+| SQLite `CHECK` constraints | Qwen3.8 Flash-Next, 2 passes | **13/15** | **36m 40s** | **65,672** | 1,385 |
+
+Each original suite also skipped 16 cases, matching its unmodified baseline. Tokens include reported reasoning output. Qwen4’s last generation was interrupted at the deadline, so its recorded usage is a lower bound. Loading weights and external grading are outside the reported coding times. [Machine-readable scorecard](results/scorecard.json) · [Run design and controls](docs/method.md)
+
+### What mattered in the patches
+
+**Bulk upserts.** Updating a row’s age could erase its name if another record in the batch supplied a different set of columns. Both patches preserve the omitted value and still write SQL `NULL` for explicitly supplied `None`. Flash-Next solved the ticket **2.35× faster** using about **one-fifth as many tokens**. Qwen4 groups *consecutive* records with the same supplied fields. In a separate 200-row probe with two groups of 100, Qwen4 issued **2 SQL writes** and Flash-Next issued **200**. Both stored the right values. The probe counts statements, so it does not establish a 100× wall-clock improvement. [Batch probe](tasks/upsert/batch_probe.py) · [Qwen4 patch](patches/qwen4/upsert.patch) · [Flash-Next patch](patches/flash-next-2p/upsert.patch)
+
+**Schema changes.** Qwen4 passed all eight inspection cases and missed all seven rebuild cases. Flash-Next preserved enforcement, rewrote column references on rename, and rejected a destructive drop while retaining the original data. Its two failed assertions both came from returning tuples of correctly decoded values. Upstream returns Python lists. The supplied brief specified the values but left the concrete container ambiguous. A second reading of the same suite accepted either a list or a tuple and gave **Flash-Next 15/15 and Qwen4 8/15**. The table retains the original scores. [Exact tests](tasks/checks/acceptance.py) · [Sequence sensitivity check](tasks/checks/sequence_probe.py) · [Qwen4 patch](patches/qwen4/checks.patch) · [Flash-Next patch](patches/flash-next-2p/checks.patch)
+
+### Where the time went
+
+![Cumulative reported output over time on both tickets. For the schema feature, Flash-Next made its first observed production edit at 13m 56s and finished at 36m 40s. Qwen4 made its first at 38m 32s and reached the hour limit.](analysis/progress.png)
+
+On the schema ticket, Flash-Next had already finished when Qwen4 made its first recorded production edit. The diamonds mark successful OpenCode edit/write calls targeting `sqlite_utils/`. The steps are completed message usage reports. Flat intervals can include active generation inside a single call. The panels have independent scales. [Aggregate event data](results/progress.csv) · [Figure source](analysis/plot_progress.py)
+
+## Reproduce the scores
+
+A Linux machine with Git, Docker, Python 3 and `tar` can replay the saved work on CPU. Run from the repository root.
+
+```bash
+docker build -t qwen-coding-replay:20261204 environment
+python3 scripts/replay.py --arm qwen4 --task upsert
+```
+
+For all four patches, both unmodified baselines, and both upstream positive controls, run the full replay. The runner compares the identities of failed acceptance cases as well as the counts. Expected misses are part of a successful reproduction.
+
+```bash
+python3 scripts/replay.py --full --author-tests
+```
+
+The first build downloads packages and replay obtains the public upstream Git history. Test execution runs offline in disposable directories. For an existing local clone, pass `--upstream /path/to/sqlite-utils`. [Replay details and fresh agent runs](docs/reproduce.md)
+
+## Reading the result
+
+For an isolated OpenCode session with a one-hour deadline, I would choose **Qwen3.8 Flash-Next with the two-pass adapter** on this evidence. Qwen4’s mixed-batch patch is a reason to keep evaluating it where implementation efficiency matters. There is one attempt per model per ticket, both tickets are Python/SQLite, and the runtimes and reasoning modes differ. This is a comparison of the two systems a local developer could run on this hardware. A general model ranking would require more tasks and repeated runs. [Evidence by task and limitations](docs/findings.md) · [Serving configurations and weight hashes](environment/serving.json) · [Source attribution](THIRD_PARTY_NOTICES.md)
