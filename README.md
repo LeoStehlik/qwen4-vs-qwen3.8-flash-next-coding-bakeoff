@@ -29,6 +29,8 @@ On the schema ticket, Flash-Next had already finished when Qwen4 made its first 
 
 ## Follow-up with the Qwen4 Titus two-pass adapter
 
+[All 16 scored sessions in chronological order, with CET timestamps and Leo’s verdict](docs/titus-coding-timeline.md)
+
 Repairing the Strata port raised the frozen upsert score from 1/14 to 8/14 on the same seed schedule. On a separate WrenLore clipboard task the repaired engine scored 11/13 and missed the public TypeScript contract. The follow-up includes the matched Talus rerun, saved patches, a three-way clipboard replay and numerical reference checks. [Results and controls](docs/titus-t2.md)
 
 Native Talus + Titus T2 solved the same upsert ticket twice, in **21m54s** and **22m08s**. The second solution used two SQL writes for 200 mixed rows. A separate Talus run behind the Strata frontend used a fixed seed schedule and timed out before editing. [Native repeat and controlled first-turn replays](docs/talus-native-repeat.md)
