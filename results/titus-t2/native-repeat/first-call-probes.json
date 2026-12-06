@@ -1,0 +1,111 @@
+{
+  "arms": {
+    "native": {
+      "seed": 1702,
+      "form": "talus",
+      "prompt": 6144,
+      "prefill": "auto:16384",
+      "count": 64,
+      "sha256": "d4fe31eb1038d55976fe62a04edbad81a03196332f8b123550ff26575577a135",
+      "tool_names": [
+        "shell"
+      ],
+      "tool_frame": true
+    },
+    "seed": {
+      "seed": 1703,
+      "form": "talus",
+      "prompt": 6144,
+      "prefill": "auto:16384",
+      "count": 103,
+      "sha256": "59a135128d79f9406695a203a39b2c28d1dcf946c07b4d3796906b8d7875dd55",
+      "tool_names": [
+        "shell",
+        "glob"
+      ],
+      "tool_frame": true
+    },
+    "schema": {
+      "seed": 1702,
+      "form": "strata",
+      "prompt": 6209,
+      "prefill": "auto:16384",
+      "count": 64,
+      "sha256": "d4fe31eb1038d55976fe62a04edbad81a03196332f8b123550ff26575577a135",
+      "tool_names": [
+        "shell"
+      ],
+      "tool_frame": true
+    },
+    "chunk": {
+      "seed": 1702,
+      "form": "strata",
+      "prompt": 6209,
+      "prefill": "4096",
+      "count": 64,
+      "sha256": "d4fe31eb1038d55976fe62a04edbad81a03196332f8b123550ff26575577a135",
+      "tool_names": [
+        "shell"
+      ],
+      "tool_frame": true
+    },
+    "date": {
+      "seed": 1702,
+      "form": "today",
+      "prompt": 6144,
+      "prefill": "auto:16384",
+      "count": 64,
+      "sha256": "e52a3621ddec6fc445a4969c188cfb880f0450a5aa17fb717ef63fe8006b5f61",
+      "tool_names": [
+        "shell"
+      ],
+      "tool_frame": true
+    },
+    "native_repeat": {
+      "seed": 1702,
+      "form": "talus",
+      "prompt": 6144,
+      "prefill": "auto:16384",
+      "count": 64,
+      "sha256": "d4fe31eb1038d55976fe62a04edbad81a03196332f8b123550ff26575577a135",
+      "tool_names": [
+        "shell"
+      ],
+      "tool_frame": true
+    },
+    "previous_paired_opening": {
+      "count": 64,
+      "sha256": "d4fe31eb1038d55976fe62a04edbad81a03196332f8b123550ff26575577a135",
+      "tool_names": [
+        "shell"
+      ],
+      "tool_frame": true
+    }
+  },
+  "comparisons": {
+    "native/native_repeat": {
+      "same_output_ids": true,
+      "common_prefix_ids": 64
+    },
+    "native/seed": {
+      "same_output_ids": false,
+      "common_prefix_ids": 6
+    },
+    "native/date": {
+      "same_output_ids": false,
+      "common_prefix_ids": 6
+    },
+    "native/schema": {
+      "same_output_ids": true,
+      "common_prefix_ids": 64
+    },
+    "schema/chunk": {
+      "same_output_ids": true,
+      "common_prefix_ids": 64
+    },
+    "chunk/previous_paired_opening": {
+      "same_output_ids": true,
+      "common_prefix_ids": 64
+    }
+  }
+}

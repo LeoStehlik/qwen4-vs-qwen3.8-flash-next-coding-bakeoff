@@ -1,0 +1,26 @@
+{
+  "acceptance": {
+    "passed": 14,
+    "total": 14,
+    "skipped": 0,
+    "failed": [],
+    "errors": [],
+    "rc": 0
+  },
+  "regression": {
+    "passed": 157,
+    "total": 157,
+    "skipped": 0,
+    "failed": [],
+    "errors": [],
+    "rc": 0
+  },
+  "full": {
+    "passed": 1519,
+    "total": 1535,
+    "skipped": 16,
+    "failed": [],
+    "errors": [],
+    "rc": 0
+  }
+}

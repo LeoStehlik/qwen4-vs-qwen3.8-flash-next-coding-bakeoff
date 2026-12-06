@@ -4,6 +4,8 @@
 
 The repaired Strata implementation scored **8/14** on the frozen SQLite implementation ticket. The original port scored **1/14** with the same seed schedule. On a second ticket, extracted from WrenLore, it scored **11/13** and failed a separate TypeScript contract. Both repaired runs produced working changes and reached their wall-clock limits. Two-pass Qwen3.8 remains the production choice on Tiercel. Its measured comparison was on SQLite. We have no Flash-Next run on the clipboard ticket.
 
+The [6 December native Talus repeat](talus-native-repeat.md) reproduces the original 14/14 result and examines why a differently configured run took an hour.
+
 ## SQLite mixed-column bulk upserts
 
 The same prompt, source revision, hidden grader and one-hour cap were used throughout. The seeded arms shared the initial task IDs, seed schedule (1702 for the first task turn), temperature 0.2, top-p 0.95 and top-k 20. The matched Talus arm used the corrected Strata HTTP frontend, the same GGUF and 4,096-token prefill chunks. All five seeded arms passed the 157 existing regressions, including runs that left the source untouched. Times below measure the coding session. Output counts are those OpenCode recorded.

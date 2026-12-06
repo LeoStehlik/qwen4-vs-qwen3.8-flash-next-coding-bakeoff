@@ -1,0 +1,338 @@
+{
+  "task": "sqlite-utils mixed-column upsert (OpenCode)",
+  "procedure": "Fresh agent session and original Talus server and profile, score after engine restart. Same 60 minute cap, grader, image and user prompt. No external tools executed by short first-decision probes.",
+  "arms": {
+    "native_original": {
+      "accepted": 14,
+      "total": 14,
+      "acceptance_failures": [],
+      "errors": [],
+      "regression_passed": 157,
+      "regression_total": 157,
+      "full_suite": {
+        "passed": 1519,
+        "total": 1535,
+        "skipped": 16,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      },
+      "timed_out": false,
+      "wall_seconds_including_cleanup": 1315.6,
+      "last_session_update_s": 1314.01,
+      "agent_tokens": 39266,
+      "prompt_sha256": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+      "first_explicit_source_edit_s": 543.488,
+      "tool_calls": {
+        "glob": 1,
+        "shell": 15,
+        "grep": 10,
+        "read": 15,
+        "edit": 4
+      },
+      "tool_outcomes": {
+        "completed": 45
+      },
+      "batch_probe": {
+        "rows": 200,
+        "writes": 200
+      },
+      "completed_native_requests": 36,
+      "native_generated": 39302,
+      "decode_s": 1083.42,
+      "weighted_tok_s": 36.28,
+      "prefill_s": 79.53,
+      "max_generation": 5646
+    },
+    "strata_frontend": {
+      "accepted": 1,
+      "total": 14,
+      "acceptance_failures": [
+        "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[False]",
+        "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[True]",
+        "test_upsert_all_mixed_columns_same_pk_twice[False]",
+        "test_upsert_all_mixed_columns_same_pk_twice[True]",
+        "test_upsert_all_mixed_columns_across_chunks[False]",
+        "test_upsert_all_mixed_columns_across_chunks[True]",
+        "test_upsert_all_mixed_columns_with_conversions[False]",
+        "test_upsert_all_mixed_columns_with_conversions[True]",
+        "test_upsert_all_mixed_columns_with_hash_id[False]",
+        "test_upsert_all_mixed_columns_with_hash_id[True]",
+        "test_generator_composite_and_explicit_null[False]",
+        "test_generator_composite_and_explicit_null[True]",
+        "test_new_native_rows_get_db_default"
+      ],
+      "errors": [],
+      "regression_passed": 157,
+      "regression_total": 157,
+      "full_suite": {
+        "passed": 1519,
+        "total": 1535,
+        "skipped": 16,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      },
+      "timed_out": true,
+      "wall_seconds_including_cleanup": 3600.3,
+      "last_session_update_s": 3598.553,
+      "agent_tokens": 118020,
+      "prompt_sha256": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+      "first_explicit_source_edit_s": null,
+      "tool_calls": {
+        "shell": 9,
+        "grep": 8,
+        "read": 10
+      },
+      "tool_outcomes": {
+        "completed": 27
+      },
+      "batch_probe": null,
+      "completed_native_requests": 30,
+      "native_generated": 122916,
+      "decode_s": 3489.15,
+      "weighted_tok_s": 35.23,
+      "prefill_s": 86.65,
+      "max_generation": 32768
+    },
+    "native_repeat": {
+      "accepted": 14,
+      "total": 14,
+      "acceptance_failures": [],
+      "errors": [],
+      "regression_passed": 157,
+      "regression_total": 157,
+      "full_suite": {
+        "passed": 1519,
+        "total": 1535,
+        "skipped": 16,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      },
+      "timed_out": false,
+      "wall_seconds_including_cleanup": 1330.6,
+      "last_session_update_s": 1328.421,
+      "agent_tokens": 40786,
+      "prompt_sha256": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+      "first_explicit_source_edit_s": 733.937,
+      "tool_calls": {
+        "glob": 1,
+        "shell": 17,
+        "grep": 12,
+        "read": 14,
+        "edit": 3
+      },
+      "tool_outcomes": {
+        "completed": 47
+      },
+      "batch_probe": {
+        "rows": 200,
+        "writes": 2
+      },
+      "completed_native_requests": 36,
+      "native_generated": 40822,
+      "decode_s": 1128.32,
+      "weighted_tok_s": 36.18,
+      "prefill_s": 82.34,
+      "max_generation": 6685
+    }
+  },
+  "opening": {
+    "historical_date": "Today's date: Sat Dec 05 2026",
+    "fresh_date": "Today's date: Sun Dec 06 2026",
+    "equal_after_date_normalization": true,
+    "tool_count": 13
+  },
+  "config": {
+    "scored_profile_sha256": "849b2c4e606bc64bea8a9f1c2b0828051cfd62d3902deb9af8c938ba53febfaa",
+    "server_sha256": "00be9db238e3230086d7134bbe151a023e5cac8dda1d8861c8b9c1aeb6c290aa",
+    "cli_sha256": "e5aaf241bd6f840709316a073786171b09f1ce305e8e8183e421b926ec940a8a",
+    "hip_library_sha256": "db2554293755bf07674aae073133fc4cac077027e37b523f01ac98231882fde6",
+    "adapter_sha256": "cd1328a223cf9e8b30da5f44c8b051d909de5a1e7e6abf6f1cc3fb963c968494",
+    "expert_profile_sha256": "2d2b771dcf90d3a9d56b0ebb4180717eade94adbf4392308dfe90782040a292c",
+    "source_commit": "c3b7e597b4641f0a8494b22bb47d51c26a590f4e",
+    "prefill": "auto:16384",
+    "passes": 2,
+    "reasoning_effort": "high",
+    "max_context": 245760,
+    "score_prompt_tokens": 6144,
+    "temperature": 0.2,
+    "top_k": 20,
+    "top_p": 0.95,
+    "seed_request": "unset, native default uses monotonic clock",
+    "opencode": "2.3.2",
+    "commit_base": "8c3da23ae856055a67bb5325364e52fde8074ec4",
+    "scored_native_argv_match_historical": true
+  },
+  "diagnostic": {
+    "arms": {
+      "native": {
+        "seed": 1702,
+        "form": "talus",
+        "prompt": 6144,
+        "prefill": "auto:16384",
+        "count": 64,
+        "sha256": "d4fe31eb1038d55976fe62a04edbad81a03196332f8b123550ff26575577a135",
+        "tool_names": [
+          "shell"
+        ],
+        "tool_frame": true
+      },
+      "seed": {
+        "seed": 1703,
+        "form": "talus",
+        "prompt": 6144,
+        "prefill": "auto:16384",
+        "count": 103,
+        "sha256": "59a135128d79f9406695a203a39b2c28d1dcf946c07b4d3796906b8d7875dd55",
+        "tool_names": [
+          "shell",
+          "glob"
+        ],
+        "tool_frame": true
+      },
+      "schema": {
+        "seed": 1702,
+        "form": "strata",
+        "prompt": 6209,
+        "prefill": "auto:16384",
+        "count": 64,
+        "sha256": "d4fe31eb1038d55976fe62a04edbad81a03196332f8b123550ff26575577a135",
+        "tool_names": [
+          "shell"
+        ],
+        "tool_frame": true
+      },
+      "chunk": {
+        "seed": 1702,
+        "form": "strata",
+        "prompt": 6209,
+        "prefill": "4096",
+        "count": 64,
+        "sha256": "d4fe31eb1038d55976fe62a04edbad81a03196332f8b123550ff26575577a135",
+        "tool_names": [
+          "shell"
+        ],
+        "tool_frame": true
+      },
+      "date": {
+        "seed": 1702,
+        "form": "today",
+        "prompt": 6144,
+        "prefill": "auto:16384",
+        "count": 64,
+        "sha256": "e52a3621ddec6fc445a4969c188cfb880f0450a5aa17fb717ef63fe8006b5f61",
+        "tool_names": [
+          "shell"
+        ],
+        "tool_frame": true
+      },
+      "native_repeat": {
+        "seed": 1702,
+        "form": "talus",
+        "prompt": 6144,
+        "prefill": "auto:16384",
+        "count": 64,
+        "sha256": "d4fe31eb1038d55976fe62a04edbad81a03196332f8b123550ff26575577a135",
+        "tool_names": [
+          "shell"
+        ],
+        "tool_frame": true
+      },
+      "previous_paired_opening": {
+        "count": 64,
+        "sha256": "d4fe31eb1038d55976fe62a04edbad81a03196332f8b123550ff26575577a135",
+        "tool_names": [
+          "shell"
+        ],
+        "tool_frame": true
+      }
+    },
+    "comparisons": {
+      "native/native_repeat": {
+        "same_output_ids": true,
+        "common_prefix_ids": 64
+      },
+      "native/seed": {
+        "same_output_ids": false,
+        "common_prefix_ids": 6
+      },
+      "native/date": {
+        "same_output_ids": false,
+        "common_prefix_ids": 6
+      },
+      "native/schema": {
+        "same_output_ids": true,
+        "common_prefix_ids": 64
+      },
+      "schema/chunk": {
+        "same_output_ids": true,
+        "common_prefix_ids": 64
+      },
+      "chunk/previous_paired_opening": {
+        "same_output_ids": true,
+        "common_prefix_ids": 64
+      }
+    }
+  },
+  "restored": {
+    "verified_utc": "2026-12-06T12:45:40+00:00",
+    "client": "Kobe, configured OpenCode provider and default model",
+    "model": "qwen3.8-flash-next-unsloth-ud-q4_k_xl",
+    "listed_model_count": 1,
+    "health_loaded": true,
+    "context_capacity": 262144,
+    "authenticated_chat_http_status": 200,
+    "prompt": "Reply with only the result of 19 plus 23.",
+    "response": "42",
+    "finish_reason": "stop",
+    "seconds": 0.73,
+    "native_passes": 2,
+    "adapter": "Fateev 6dd1db3"
+  },
+  "sampled_source_edits": [
+    {
+      "elapsed_seconds": 741.4,
+      "bytes": 6120,
+      "sha256": "c142ec14ec00ab6edd3d060c0f0fbeb0547772d335e35c1936b97ffed7a6dd9d",
+      "passed": 14,
+      "total": 14,
+      "regression_passed": 157,
+      "failures": [],
+      "errors": [],
+      "writes": 2
+    },
+    {
+      "elapsed_seconds": 1174.1,
+      "bytes": 6111,
+      "sha256": "f2c51cd88aa335213adcc111bf32f4fbf8bac6af9e9dc2f42b130e9efdabb315",
+      "passed": 14,
+      "total": 14,
+      "regression_passed": 157,
+      "failures": [],
+      "errors": [],
+      "writes": 2
+    }
+  ],
+  "author_tests": {
+    "base": {
+      "passed": 12,
+      "total": 24,
+      "skipped": 0,
+      "rc": 1
+    },
+    "candidate": {
+      "passed": 24,
+      "total": 24,
+      "skipped": 0,
+      "rc": 0
+    }
+  },
+  "first_prompt_controls": {
+    "tool_schema_difference": "13 optional strict:false fields",
+    "schema_tokens_added": 65,
+    "date_tokens_different": 2,
+    "historical_seed_recoverable": false
+  }
+}
