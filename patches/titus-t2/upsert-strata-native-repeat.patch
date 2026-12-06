@@ -1,0 +1,478 @@
+diff --git a/sqlite_utils/db.py b/sqlite_utils/db.py
+index 0a3d7c5..d63d002 100644
+--- a/sqlite_utils/db.py
++++ b/sqlite_utils/db.py
+@@ -4447,6 +4447,50 @@ class Table(Queryable):
+         conflict_sql = ", ".join(quote_identifier(c) for c in pk_cols)
+ 
+         if self.db.supports_on_conflict and not self.db.use_old_upsert:
++            if not list_mode:
++                # The single bulk statement below updates every non-pk column
++                # in all_columns, which is only safe when every record in the
++                # chunk supplies every one of them. Otherwise a record that
++                # omits a column would write NULL over an existing value via
++                # "col = excluded.col".
++                bulk_cols = {c for c in all_columns if c != hash_id}
++                if not all(bulk_cols <= set(record.keys()) for record in chunk):
++                    # Heterogeneous batch: group consecutive records that share
++                    # the same set of supplied keys and emit one multi-row
++                    # upsert per group, updating only the columns each group
++                    # actually provides. Input order is preserved, so repeated
++                    # primary keys are applied in sequence, while records with
++                    # identical shapes still benefit from bulk writes.
++                    queries_and_params = []
++                    index = 0
++                    num_records = len(chunk)
++                    while index < num_records:
++                        group_keys = frozenset(chunk[index].keys())
++                        end = index + 1
++                        while (
++                            end < num_records
++                            and frozenset(chunk[end].keys()) == group_keys
++                        ):
++                            end += 1
++                        # hash_id is computed rather than supplied, so it must
++                        # be included in every group's column list
++                        group_cols = [
++                            c for c in all_columns if c in group_keys or c == hash_id
++                        ]
++                        queries_and_params.extend(
++                            self._build_native_upsert_queries(
++                                chunk[index:end],
++                                group_cols,
++                                hash_id,
++                                hash_id_columns,
++                                pk_cols,
++                                conflict_sql,
++                                extracts,
++                                conversions,
++                            )
++                        )
++                        index = end
++                    return queries_and_params
+             if non_pk_cols:
+                 # DO UPDATE
+                 assignments = []
+@@ -4470,8 +4514,15 @@ class Table(Queryable):
+         queries_and_params = []
+         pks = pk_cols
+         self.last_pk = None
+-        for record_values in values:
++        for chunk_record, record_values in zip(chunk, values):
+             record = dict(zip(all_columns, record_values))
++            # Only update columns this record actually supplies - omitting a
++            # key must not overwrite an existing value with NULL. In list mode
++            # every column is positional, so all columns count as supplied.
++            if list_mode:
++                supplied_cols = set(all_columns)
++            else:
++                supplied_cols = set(chunk_record.keys())
+             placeholders = list(pks)
+             # Need to populate not-null columns too, or INSERT OR IGNORE ignores
+             # them since it ignores the resulting integrity errors
+@@ -4488,7 +4539,9 @@ class Table(Queryable):
+                 (sql, [record[col] for col in pks] + ["" for _ in (not_null or [])])
+             )
+             # UPDATE "book" SET "name" = 'Programming' WHERE "id" = 1001;
+-            set_cols = [col for col in all_columns if col not in pks]
++            set_cols = [
++                col for col in all_columns if col not in pks and col in supplied_cols
++            ]
+             if set_cols:
+                 sql2 = "UPDATE {} SET {pairs} WHERE {wheres}".format(
+                     quote_identifier(self.name),
+@@ -4515,6 +4568,71 @@ class Table(Queryable):
+                     self.last_pk = pk_values
+         return queries_and_params
+ 
++    def _build_native_upsert_queries(
++        self,
++        records: list[dict[str, Any]],
++        columns: list[str],
++        hash_id: str | None,
++        hash_id_columns: Iterable[str] | None,
++        pk_cols: list[str],
++        conflict_sql: str,
++        extracts: dict[str, str],
++        conversions: dict[str, str],
++    ) -> list[tuple[str, list[Any]]]:
++        """
++        Build ``INSERT INTO ... ON CONFLICT DO UPDATE`` upsert SQL for a list of
++        dict *records*, writing only the columns in *columns*.
++
++        Used for heterogeneous upsert batches, where records supply different
++        sets of keys: each record must update only the fields it actually
++        provides, so the ``DO UPDATE SET`` clause (and the insert column list,
++        so new rows pick up column defaults for anything omitted) is restricted
++        to *columns*. An explicit ``None`` in a record still writes SQL NULL.
++        """
++        values = []
++        for record in records:
++            record_values = []
++            for key in columns:
++                value = jsonify_if_needed(
++                    record.get(
++                        key,
++                        (
++                            None
++                            if key != hash_id
++                            else hash_record(record, hash_id_columns)
++                        ),
++                    )
++                )
++                if key in extracts and value is not None:
++                    extract_table = extracts[key]
++                    value = self.db.table(extract_table).lookup({"value": value})
++                record_values.append(value)
++            values.append(record_values)
++
++        columns_sql = ", ".join(quote_identifier(c) for c in columns)
++        placeholder_expr = ", ".join(conversions.get(c, "?") for c in columns)
++        row_placeholders_sql = ", ".join(f"({placeholder_expr})" for _ in values)
++        flat_params = list(itertools.chain.from_iterable(values))
++
++        non_pk_cols = [c for c in columns if c not in pk_cols]
++        if non_pk_cols:
++            # DO UPDATE - only the columns this group of records supplies
++            assignments = [
++                f"{quote_identifier(c)} = excluded.{quote_identifier(c)}"
++                for c in non_pk_cols
++            ]
++            do_clause = "DO UPDATE SET " + ", ".join(assignments)
++        else:
++            # All columns are in the PK – nothing to update.
++            do_clause = "DO NOTHING"
++
++        sql = (
++            f"INSERT INTO {quote_identifier(self.name)} ({columns_sql}) "
++            f"VALUES {row_placeholders_sql} "
++            f"ON CONFLICT({conflict_sql}) {do_clause}"
++        )
++        return [(sql, flat_params)]
++
+     def insert_chunk(
+         self,
+         alter,
+diff --git a/tests/test_upsert.py b/tests/test_upsert.py
+index 8274557..d6e7b61 100644
+--- a/tests/test_upsert.py
++++ b/tests/test_upsert.py
+@@ -185,3 +185,318 @@ def test_upsert_compound_primary_key(fresh_db):
+     # .upsert_all() with a single item should set .last_pk
+     table.upsert_all([{"species": "cat", "id": 1, "age": 5}], pk=("species", "id"))
+     assert ("cat", 1) == table.last_pk
++
++
++# ---------------------------------------------------------------------------
++# Regression tests: bulk upserts of partial records with different keys must
++# only update the fields each record actually supplies. Omitted fields must
++# not erase existing values, explicit None must still write SQL NULL, and new
++# rows must keep SQLite's usual defaults for omitted fields.
++# ---------------------------------------------------------------------------
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_partial_records_different_keys(use_old_upsert):
++    # Core regression: a batch mixing records with different key sets used to
++    # erase existing column values that individual records omitted.
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.insert({"id": 1, "name": "Cleo", "age": 30}, pk="id")
++    table.upsert_all([{"id": 1, "name": "Rex"}, {"id": 1, "age": 31}], pk="id")
++    assert list(table.rows) == [{"id": 1, "name": "Rex", "age": 31}]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_partial_records_preserves_unrelated_columns(use_old_upsert):
++    # Columns not referenced by any record in the batch are left untouched.
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.insert({"id": 1, "name": "Cleo", "age": 30, "nickname": "Cleopaws"}, pk="id")
++    table.upsert_all([{"id": 1, "age": 31}], pk="id")
++    assert list(table.rows) == [
++        {"id": 1, "name": "Cleo", "age": 31, "nickname": "Cleopaws"}
++    ]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_explicit_none_writes_null(use_old_upsert):
++    # An explicit None in a record must still write SQL NULL, overwriting the
++    # existing value - unlike omitting the key entirely.
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.insert({"id": 1, "name": "Cleo", "age": 30}, pk="id")
++    table.upsert({"id": 1, "name": None}, pk="id")
++    assert list(table.rows) == [{"id": 1, "name": None, "age": 30}]
++    # Same within a heterogeneous batch
++    table.upsert_all([{"id": 1, "age": None}, {"id": 1, "name": "Rex"}], pk="id")
++    assert list(table.rows) == [{"id": 1, "name": "Rex", "age": None}]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_new_rows_use_defaults_for_omitted_fields(use_old_upsert):
++    # New rows keep SQLite's usual column defaults (or NULL) for omitted
++    # fields, rather than being forced to NULL by the upsert machinery.
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    db.execute(
++        'create table items (id integer primary key, '
++        'name text default "unnamed", age integer)'
++    )
++    table = db["items"]
++    table.upsert_all([{"id": 1}, {"id": 2, "name": "Rex"}], pk="id")
++    assert list(table.rows) == [
++        {"id": 1, "name": "unnamed", "age": None},
++        {"id": 2, "name": "Rex", "age": None},
++    ]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_repeated_pk_applied_in_input_order(use_old_upsert):
++    # Repeated primary keys within a batch must be applied in input order.
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.upsert_all(
++        [
++            {"id": 1, "a": 1},
++            {"id": 1, "b": 2},
++            {"id": 1, "a": 3},
++            {"id": 2, "a": 9},
++        ],
++        pk="id",
++    )
++    assert list(table.rows) == [
++        {"id": 1, "a": 3, "b": 2},
++        {"id": 2, "a": 9, "b": None},
++    ]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_partial_records_across_batch_boundaries(use_old_upsert):
++    # Partial records must be applied in order across batch boundaries too.
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.upsert_all([{"id": 1, "a": 1}], pk="id", batch_size=1)
++    table.upsert_all([{"id": 1, "b": 2}], pk="id", batch_size=1, alter=True)
++    table.upsert_all([{"id": 1, "a": 3}], pk="id", batch_size=1)
++    assert list(table.rows) == [{"id": 1, "a": 3, "b": 2}]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_partial_records_interleaved_shapes_across_batches(
++    use_old_upsert,
++):
++    # Multiple batches within a single call, with interleaved record shapes.
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.upsert_all(
++        [
++            {"id": 1, "a": 1, "b": 1},
++            {"id": 2, "a": 2},
++            {"id": 1, "b": 9},
++            {"id": 2, "a": 22, "b": 22},
++        ],
++        pk="id",
++        batch_size=2,
++    )
++    assert list(table.rows) == [
++        {"id": 1, "a": 1, "b": 9},
++        {"id": 2, "a": 22, "b": 22},
++    ]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_single_pass_iterable(use_old_upsert):
++    # A single-pass input iterable (generator) must work, including records
++    # with different keys.
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++
++    def records():
++        yield {"id": 1, "a": 1}
++        yield {"id": 1, "b": 2}
++        yield {"id": 2, "a": 5}
++
++    table.upsert_all(records(), pk="id")
++    assert list(table.rows) == [
++        {"id": 1, "a": 1, "b": 2},
++        {"id": 2, "a": 5, "b": None},
++    ]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_compound_pk_partial_records(use_old_upsert):
++    # Composite primary keys with partial records in one batch.
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.upsert_all(
++        [
++            {"species": "dog", "id": 1, "name": "Cleo", "age": 4},
++            {"species": "dog", "id": 1, "age": 5},
++            {"species": "cat", "id": 1, "name": "Catbag"},
++        ],
++        pk=("species", "id"),
++    )
++    assert list(table.rows) == [
++        {"species": "dog", "id": 1, "name": "Cleo", "age": 5},
++        {"species": "cat", "id": 1, "name": "Catbag", "age": None},
++    ]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_hash_id_partial_records(use_old_upsert):
++    # hash_id primary keys with partial records in one batch.
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.upsert_all(
++        [
++            {"foo": "bar", "extra": 1},
++            {"foo": "bar", "other": 2},
++        ],
++        hash_id="pk",
++        hash_id_columns=("foo",),
++    )
++    rows = list(table.rows)
++    assert len(rows) == 1
++    assert rows[0]["foo"] == "bar"
++    assert rows[0]["extra"] == 1
++    assert rows[0]["other"] == 2
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_conversions_partial_records(use_old_upsert):
++    # Conversions are applied once to each supplied value in a partial batch.
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.insert({"id": 1, "name": "cleo"}, pk="id")
++    table.upsert_all(
++        [
++            {"id": 1, "name": "rex"},
++            {"id": 1, "nickname": "RJ"},
++        ],
++        pk="id",
++        alter=True,
++        conversions={"name": "upper(?)", "nickname": "upper(?)"},
++    )
++    assert list(table.rows) == [{"id": 1, "name": "REX", "nickname": "RJ"}]
++
++
++def test_upsert_all_homogeneous_batch_uses_single_bulk_statement(monkeypatch):
++    # Homogeneous native-upsert batches must still be written as one efficient
++    # multi-row statement. (The legacy INSERT OR IGNORE backend writes one
++    # statement per record by design, so this property is native-only.)
++    db = Database(memory=True, use_old_upsert=False)
++    table = db["table"]
++    table.insert({"id": 1, "a": 1, "b": 2}, pk="id")
++
++    statements = []
++    original_execute = db.execute
++
++    def recording_execute(*args, **kwargs):
++        statements.append(args[0])
++        return original_execute(*args, **kwargs)
++
++    monkeypatch.setattr(db, "execute", recording_execute)
++    table.upsert_all(
++        [{"id": 1, "a": 10, "b": 20}, {"id": 2, "a": 30, "b": 40}], pk="id"
++    )
++
++    insert_statements = [s for s in statements if "INSERT INTO" in s]
++    assert len(insert_statements) == 1
++    # Both rows are in the single statement's VALUES clause
++    assert insert_statements[0].count("(?, ?, ?)") == 2
++    assert list(table.rows) == [
++        {"id": 1, "a": 10, "b": 20},
++        {"id": 2, "a": 30, "b": 40},
++    ]
++
++
++def test_upsert_all_heterogeneous_batch_scopes_updates_to_supplied_columns(
++    monkeypatch,
++):
++    # In a native heterogeneous batch each emitted statement only updates the
++    # columns its group of records actually supplies.
++    db = Database(memory=True, use_old_upsert=False)
++    table = db["table"]
++    table.insert({"id": 1, "a": 1, "b": 2}, pk="id")
++
++    statements = []
++    original_execute = db.execute
++
++    def recording_execute(*args, **kwargs):
++        statements.append(args[0])
++        return original_execute(*args, **kwargs)
++
++    monkeypatch.setattr(db, "execute", recording_execute)
++    table.upsert_all(
++        [
++            {"id": 1, "a": 10, "b": 20},
++            {"id": 2, "a": 30, "b": 40},
++            {"id": 1, "b": 99},
++        ],
++        pk="id",
++    )
++
++    insert_statements = [s for s in statements if "INSERT INTO" in s]
++    # The two homogeneous records are bulked; the partial record gets its own
++    # statement that updates only "b".
++    assert len(insert_statements) == 2
++    partial = [
++        s
++        for s in insert_statements
++        if 'DO UPDATE SET "b" = excluded."b"' in s and 'excluded."a"' not in s
++    ]
++    assert len(partial) == 1
++    assert list(table.rows) == [
++        {"id": 1, "a": 10, "b": 99},
++        {"id": 2, "a": 30, "b": 40},
++    ]
++
++
++def test_upsert_all_legacy_backend_updates_only_supplied_columns(monkeypatch):
++    # The legacy INSERT OR IGNORE backend must also restrict its UPDATE to the
++    # columns each record actually supplies.
++    db = Database(memory=True, use_old_upsert=True)
++    table = db["table"]
++    table.insert({"id": 1, "a": 1, "b": 2}, pk="id")
++
++    statements = []
++    original_execute = db.execute
++
++    def recording_execute(*args, **kwargs):
++        statements.append(args[0])
++        return original_execute(*args, **kwargs)
++
++    monkeypatch.setattr(db, "execute", recording_execute)
++    table.upsert_all([{"id": 1, "b": 99}], pk="id")
++
++    update_statements = [s for s in statements if s.startswith("UPDATE")]
++    assert len(update_statements) == 1
++    # Only "b" is set - "a" must not appear in the SET clause
++    assert update_statements[0] == 'UPDATE "table" SET "b" = ? WHERE "id" = ?'
++    assert list(table.rows) == [{"id": 1, "a": 1, "b": 99}]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_partial_records_with_extracts(use_old_upsert):
++    # extracts= still works with partial records in a heterogeneous batch.
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.upsert_all(
++        [
++            {"id": 1, "name": "Cleo", "twitter": "cleopaws"},
++            {"id": 1, "age": 5},
++        ],
++        pk="id",
++        extracts={"twitter": "twitter_users"},
++    )
++    assert list(table.rows) == [{"id": 1, "name": "Cleo", "twitter": 1, "age": 5}]
++    assert list(db["twitter_users"].rows) == [{"id": 1, "value": "cleopaws"}]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_pk_only_records_do_nothing(use_old_upsert):
++    # A record that supplies only the primary key updates nothing.
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.insert({"id": 1, "name": "Cleo", "age": 30}, pk="id")
++    table.upsert_all([{"id": 1}, {"id": 1, "age": 31}], pk="id")
++    assert list(table.rows) == [{"id": 1, "name": "Cleo", "age": 31}]

@@ -1,0 +1,698 @@
+{
+  "workload": "Frozen sqlite-utils partial bulk upsert, OpenCode 2.3.2",
+  "task_revision": "8c3da23ae856055a67bb5325364e52fde8074ec4",
+  "conditions": {
+    "model": "Qwen4-35B-A3B UD-Q4_K_XL",
+    "adapter": "Titus alesha-v3",
+    "passes": 2,
+    "strata_native_sha256": "0bebd7d0ec4954e0a93d9f138d27b1d0222df21131223ece76d4042917aff32f",
+    "adapter_sha256": "cd1328a223cf9e8b30da5f44c8b051d909de5a1e7e6abf6f1cc3fb963c968494",
+    "frontend_commit": "fe1b1fb44",
+    "expert_slots": 10240,
+    "mtp": false,
+    "suffix_draft": false,
+    "max_context": 245760,
+    "kv": "int8",
+    "prefill": "auto:16384",
+    "sampler": {
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "top_k": 20,
+      "seed": "unset"
+    },
+    "reasoning_effort": "high",
+    "wall_limit_s": 3600,
+    "provenance": "The stock control launcher stripped the GGUF AMD adapter options at preflight. The scored process used an exec-only launcher for the saved native args. Strata handled the HTTP and model inference. Source checkout and OpenCode session were fresh."
+  },
+  "strata_native_repeat": {
+    "grade": {
+      "acceptance": {
+        "passed": 14,
+        "total": 14,
+        "skipped": 0,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      },
+      "regression": {
+        "passed": 157,
+        "total": 157,
+        "skipped": 0,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      },
+      "full": {
+        "passed": 1519,
+        "total": 1535,
+        "skipped": 16,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      }
+    },
+    "stats": {
+      "arm": "qwen4",
+      "task": "upsert",
+      "model": "qwen4-35b-a3b-ud-q4_k_xl",
+      "exit": 124,
+      "timed_out": true,
+      "wall_seconds_including_cleanup": 3600.3,
+      "prompt_sha256_sent": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+      "session_last_update_seconds": 3598.57,
+      "idle_outcome": "interrupted",
+      "assistant_rows": 58,
+      "recorded_generated_tokens": 83915
+    },
+    "metrics": {
+      "tool_calls": {
+        "shell": 30,
+        "grep": 6,
+        "read": 13,
+        "edit": 8
+      },
+      "tool_outcomes": {
+        "completed": 57
+      },
+      "first_explicit_edit_seconds": {
+        "sqlite_utils": 1773.05,
+        "tests": 2545.0
+      }
+    },
+    "batch_probe": {
+      "rows": 200,
+      "writes": 2
+    },
+    "native_generation": {
+      "finished_generations": 59,
+      "generated": 89779,
+      "decode_s": 3290.2,
+      "prefill_s": 159.26,
+      "decode_tok_s": 27.29,
+      "longest_generation": 26887,
+      "max_prompt": 126675,
+      "full_32768_generations": 0
+    }
+  },
+  "strata_prior_seeded": {
+    "grade": {
+      "acceptance": {
+        "passed": 8,
+        "total": 14,
+        "skipped": 0,
+        "failed": [
+          "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[True]",
+          "test_upsert_all_mixed_columns_same_pk_twice[True]",
+          "test_upsert_all_mixed_columns_across_chunks[True]",
+          "test_upsert_all_mixed_columns_with_conversions[True]",
+          "test_upsert_all_mixed_columns_with_hash_id[True]",
+          "test_generator_composite_and_explicit_null[True]"
+        ],
+        "errors": [],
+        "rc": 1
+      },
+      "regression": {
+        "passed": 157,
+        "total": 157,
+        "skipped": 0,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      },
+      "full": {
+        "passed": 1519,
+        "total": 1535,
+        "skipped": 16,
+        "failed": [],
+        "errors": [],
+        "rc": 0
+      }
+    },
+    "stats": {
+      "arm": "qwen4",
+      "task": "upsert",
+      "model": "qwen4-35b-a3b-ud-q4_k_xl",
+      "exit": 124,
+      "timed_out": true,
+      "wall_seconds_including_cleanup": 3600.3,
+      "prompt_sha256_sent": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+      "session_last_update_seconds": 3598.579,
+      "idle_outcome": "interrupted",
+      "assistant_rows": 29,
+      "recorded_generated_tokens": 90498
+    },
+    "metrics": {
+      "tool_calls": {
+        "shell": 8,
+        "grep": 6,
+        "read": 11,
+        "edit": 1
+      },
+      "tool_outcomes": {
+        "completed": 26
+      },
+      "first_explicit_edit_seconds": {
+        "sqlite_utils": 3235.01
+      }
+    },
+    "batch_probe": {
+      "rows": 200,
+      "writes": 200
+    },
+    "native_generation": {
+      "finished_generations": 30,
+      "generated": 100732,
+      "decode_s": 3474.66,
+      "prefill_s": 102.26,
+      "decode_tok_s": 28.99,
+      "longest_generation": 32768,
+      "max_prompt": 119679,
+      "full_32768_generations": 2
+    }
+  },
+  "talus_native_original": {
+    "accepted": 14,
+    "total": 14,
+    "acceptance_failures": [],
+    "errors": [],
+    "regression_passed": 157,
+    "regression_total": 157,
+    "full_suite": {
+      "passed": 1519,
+      "total": 1535,
+      "skipped": 16,
+      "failed": [],
+      "errors": [],
+      "rc": 0
+    },
+    "timed_out": false,
+    "wall_seconds_including_cleanup": 1315.6,
+    "last_session_update_s": 1314.01,
+    "agent_tokens": 39266,
+    "prompt_sha256": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+    "first_explicit_source_edit_s": 543.488,
+    "tool_calls": {
+      "glob": 1,
+      "shell": 15,
+      "grep": 10,
+      "read": 15,
+      "edit": 4
+    },
+    "tool_outcomes": {
+      "completed": 45
+    },
+    "batch_probe": {
+      "rows": 200,
+      "writes": 200
+    },
+    "completed_native_requests": 36,
+    "native_generated": 39302,
+    "decode_s": 1083.42,
+    "weighted_tok_s": 36.28,
+    "prefill_s": 79.53,
+    "max_generation": 5646
+  },
+  "talus_native_repeat": {
+    "accepted": 14,
+    "total": 14,
+    "acceptance_failures": [],
+    "errors": [],
+    "regression_passed": 157,
+    "regression_total": 157,
+    "full_suite": {
+      "passed": 1519,
+      "total": 1535,
+      "skipped": 16,
+      "failed": [],
+      "errors": [],
+      "rc": 0
+    },
+    "timed_out": false,
+    "wall_seconds_including_cleanup": 1330.6,
+    "last_session_update_s": 1328.421,
+    "agent_tokens": 40786,
+    "prompt_sha256": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+    "first_explicit_source_edit_s": 733.937,
+    "tool_calls": {
+      "glob": 1,
+      "shell": 17,
+      "grep": 12,
+      "read": 14,
+      "edit": 3
+    },
+    "tool_outcomes": {
+      "completed": 47
+    },
+    "batch_probe": {
+      "rows": 200,
+      "writes": 2
+    },
+    "completed_native_requests": 36,
+    "native_generated": 40822,
+    "decode_s": 1128.32,
+    "weighted_tok_s": 36.18,
+    "prefill_s": 82.34,
+    "max_generation": 6685
+  },
+  "sampled_source_edits": [
+    {
+      "elapsed_seconds": 1779.4,
+      "bytes": 3066,
+      "sha256": "20150cb438b7609f936cc08ad23175afdbb04ced28c548408e3865d88318790f",
+      "passed": 1,
+      "total": 14,
+      "regression_passed": 157,
+      "failures": [
+        "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[False]",
+        "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[True]",
+        "test_upsert_all_mixed_columns_same_pk_twice[False]",
+        "test_upsert_all_mixed_columns_same_pk_twice[True]",
+        "test_upsert_all_mixed_columns_across_chunks[False]",
+        "test_upsert_all_mixed_columns_across_chunks[True]",
+        "test_upsert_all_mixed_columns_with_conversions[False]",
+        "test_upsert_all_mixed_columns_with_conversions[True]",
+        "test_upsert_all_mixed_columns_with_hash_id[False]",
+        "test_upsert_all_mixed_columns_with_hash_id[True]",
+        "test_generator_composite_and_explicit_null[False]",
+        "test_generator_composite_and_explicit_null[True]",
+        "test_new_native_rows_get_db_default"
+      ],
+      "errors": [],
+      "writes": null
+    },
+    {
+      "elapsed_seconds": 1819.5,
+      "bytes": 5784,
+      "sha256": "1ab810714d49d854c7bae746af5ca365697317aa683cfc21917fa78336c1a6e3",
+      "passed": 8,
+      "total": 14,
+      "regression_passed": 157,
+      "failures": [
+        "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[True]",
+        "test_upsert_all_mixed_columns_same_pk_twice[True]",
+        "test_upsert_all_mixed_columns_across_chunks[True]",
+        "test_upsert_all_mixed_columns_with_conversions[True]",
+        "test_upsert_all_mixed_columns_with_hash_id[True]",
+        "test_generator_composite_and_explicit_null[True]"
+      ],
+      "errors": [],
+      "writes": null
+    },
+    {
+      "elapsed_seconds": 1859.6,
+      "bytes": 7223,
+      "sha256": "5e78d227012ba7d3c8c67f0099cc5257e4123a8bac02a29a7247f876d7d9d286",
+      "passed": 14,
+      "total": 14,
+      "regression_passed": 157,
+      "failures": [],
+      "errors": [],
+      "writes": 2
+    }
+  ],
+  "own_tests": {
+    "base": {
+      "passed": 10,
+      "total": 29,
+      "skipped": 0,
+      "failed": [
+        "test_upsert_all_partial_records_different_keys[False]",
+        "test_upsert_all_partial_records_different_keys[True]",
+        "test_upsert_all_new_rows_use_defaults_for_omitted_fields[False]",
+        "test_upsert_all_new_rows_use_defaults_for_omitted_fields[True]",
+        "test_upsert_all_repeated_pk_applied_in_input_order[False]",
+        "test_upsert_all_repeated_pk_applied_in_input_order[True]",
+        "test_upsert_all_partial_records_interleaved_shapes_across_batches[False]",
+        "test_upsert_all_partial_records_interleaved_shapes_across_batches[True]",
+        "test_upsert_all_single_pass_iterable[False]",
+        "test_upsert_all_single_pass_iterable[True]",
+        "test_upsert_all_compound_pk_partial_records[False]",
+        "test_upsert_all_compound_pk_partial_records[True]",
+        "test_upsert_all_hash_id_partial_records[False]",
+        "test_upsert_all_hash_id_partial_records[True]",
+        "test_upsert_all_conversions_partial_records[False]",
+        "test_upsert_all_conversions_partial_records[True]",
+        "test_upsert_all_heterogeneous_batch_scopes_updates_to_supplied_columns",
+        "test_upsert_all_partial_records_with_extracts[False]",
+        "test_upsert_all_partial_records_with_extracts[True]"
+      ],
+      "errors": [],
+      "rc": 1
+    },
+    "candidate": {
+      "passed": 29,
+      "total": 29,
+      "skipped": 0,
+      "failed": [],
+      "errors": [],
+      "rc": 0
+    }
+  },
+  "restoration": {
+    "verified_utc": "2026-12-06T14:05:09+00:00",
+    "client": "Kobe, configured OpenCode provider and default model",
+    "model": "qwen3.8-flash-next-unsloth-ud-q4_k_xl",
+    "listed_model_count": 1,
+    "health_loaded": true,
+    "context_capacity": 262144,
+    "authenticated_chat_http_status": 200,
+    "prompt": "Reply with only the result of 19 plus 23.",
+    "response": "42",
+    "finish_reason": "stop",
+    "seconds": 0.77,
+    "native_passes": 2
+  },
+  "cost_to_first_edit": {
+    "strata": {
+      "through_turn": 20,
+      "reasoning_tokens": 44944,
+      "output_tokens": 2140,
+      "generated_tokens": 47084,
+      "prior_tool_count": 19,
+      "longest_generated_turns": [
+        {
+          "turn": 17,
+          "tokens": 26887,
+          "tools": [
+            "read"
+          ]
+        },
+        {
+          "turn": 9,
+          "tokens": 8609,
+          "tools": [
+            "read"
+          ]
+        },
+        {
+          "turn": 18,
+          "tokens": 8380,
+          "tools": [
+            "shell"
+          ]
+        }
+      ],
+      "first_edit_seconds": 1773,
+      "engine_prefill_seconds": 98.54,
+      "engine_decode_seconds": 1658.38,
+      "native_weighted_tps": 28.39,
+      "other_wall_seconds": 16.09
+    },
+    "talus_repeat": {
+      "through_turn": 17,
+      "reasoning_tokens": 20509,
+      "output_tokens": 3638,
+      "generated_tokens": 24147,
+      "prior_tool_count": 24,
+      "longest_generated_turns": [
+        {
+          "turn": 12,
+          "tokens": 6684,
+          "tools": [
+            "grep",
+            "grep"
+          ]
+        },
+        {
+          "turn": 14,
+          "tokens": 6046,
+          "tools": [
+            "read"
+          ]
+        },
+        {
+          "turn": 17,
+          "tokens": 4894,
+          "tools": [
+            "edit"
+          ]
+        }
+      ],
+      "first_edit_seconds": 733.937,
+      "engine_prefill_seconds": 56.41,
+      "engine_decode_seconds": 662.22,
+      "native_weighted_tps": 36.49,
+      "other_wall_seconds": 15.31
+    },
+    "talus_original": {
+      "through_turn": 13,
+      "reasoning_tokens": 15843,
+      "output_tokens": 2193,
+      "generated_tokens": 18036,
+      "prior_tool_count": 18,
+      "longest_generated_turns": [
+        {
+          "turn": 10,
+          "tokens": 5645,
+          "tools": [
+            "read",
+            "read"
+          ]
+        },
+        {
+          "turn": 11,
+          "tokens": 3213,
+          "tools": [
+            "read",
+            "read"
+          ]
+        },
+        {
+          "turn": 8,
+          "tokens": 2934,
+          "tools": [
+            "read",
+            "shell"
+          ]
+        }
+      ],
+      "first_edit_seconds": 543.488,
+      "engine_prefill_seconds": 44.99,
+      "engine_decode_seconds": 491.48,
+      "native_weighted_tps": 36.72,
+      "other_wall_seconds": 7.02
+    }
+  },
+  "paired_native_replay": {
+    "seed": 1702,
+    "temperature": 0.2,
+    "top_k": 20,
+    "top_p": 0.95,
+    "output_cap": 512,
+    "prefix": {
+      "slow_length": 38303,
+      "shared_prefix": 38303,
+      "next_rendered_length": 66766,
+      "deciding_length": 65053,
+      "observed_close_offset": 64,
+      "observed_tool_start_offset": 79,
+      "source": "re-encoded actual assistant and tool history; native input length verified for the stalled request",
+      "sha256_late": "62be7382064b9efdd1020e3bdef8b3671228f2e94cc3a1afc8473dafd57b90d0"
+    },
+    "arms": {
+      "strata": {
+        "slow-input": {
+          "input_tokens": 38303,
+          "input_ids_sha256": "f596f717ea7203a2267a406b30c54baee390858362e7bdabd0df381d44dbac3a",
+          "output_tokens": 131,
+          "output_hash": "4cd59911a8e86188b3829ec9043b3512a99b785610fd5dc53866ba33b22ce1cf",
+          "first_chosen_id": 6820,
+          "greedy_first_id": 6820,
+          "thinking_close_at": 84,
+          "tool_opener_at": 85,
+          "tool_names": [
+            "shell"
+          ],
+          "duplicate_16_token_windows": 0,
+          "shared_with_historical_continuation": null
+        },
+        "before-read": {
+          "input_tokens": 65053,
+          "input_ids_sha256": "62be7382064b9efdd1020e3bdef8b3671228f2e94cc3a1afc8473dafd57b90d0",
+          "output_tokens": 84,
+          "output_hash": "dae96da48d0ad4a68dd83a29eed0949d80e174eaa4dad2c5a8312ce13ac1d537",
+          "first_chosen_id": 220,
+          "greedy_first_id": 220,
+          "thinking_close_at": 11,
+          "tool_opener_at": 26,
+          "tool_names": [
+            "read"
+          ],
+          "duplicate_16_token_windows": 0,
+          "shared_with_historical_continuation": 4
+        }
+      },
+      "talus": {
+        "slow-input": {
+          "input_tokens": 38303,
+          "input_ids_sha256": "f596f717ea7203a2267a406b30c54baee390858362e7bdabd0df381d44dbac3a",
+          "output_tokens": 183,
+          "output_hash": "33bb67755d649f638c6b2a2011eaa8847f59fd68dd480578bbe45c4ec6bc196d",
+          "first_chosen_id": 6820,
+          "greedy_first_id": 6820,
+          "thinking_close_at": 99,
+          "tool_opener_at": 130,
+          "tool_names": [
+            "grep"
+          ],
+          "duplicate_16_token_windows": 0,
+          "shared_with_historical_continuation": null
+        },
+        "before-read": {
+          "input_tokens": 65053,
+          "input_ids_sha256": "62be7382064b9efdd1020e3bdef8b3671228f2e94cc3a1afc8473dafd57b90d0",
+          "output_tokens": 166,
+          "output_hash": "6f1a00d2cf7d49ecdb9a4a86e12b88b5c07fc41df336996599ca184828647285",
+          "first_chosen_id": 220,
+          "greedy_first_id": 220,
+          "thinking_close_at": 64,
+          "tool_opener_at": 108,
+          "tool_names": [
+            "read"
+          ],
+          "duplicate_16_token_windows": 0,
+          "shared_with_historical_continuation": 65
+        }
+      },
+      "strata_talus_filter_order": {
+        "slow-input": {
+          "input_tokens": 38303,
+          "input_ids_sha256": "f596f717ea7203a2267a406b30c54baee390858362e7bdabd0df381d44dbac3a",
+          "output_tokens": 131,
+          "output_hash": "4cd59911a8e86188b3829ec9043b3512a99b785610fd5dc53866ba33b22ce1cf",
+          "first_chosen_id": 6820,
+          "greedy_first_id": 6820,
+          "thinking_close_at": 84,
+          "tool_opener_at": 85,
+          "tool_names": [
+            "shell"
+          ],
+          "duplicate_16_token_windows": 0,
+          "shared_with_historical_continuation": null
+        }
+      }
+    },
+    "comparison": {
+      "slow-input": {
+        "same_first_argmax": true,
+        "first_logit_distribution_tv": 0.039661,
+        "top10_overlap": 9,
+        "common_output_prefix_tokens": 21,
+        "identical_output": false,
+        "first_decision_sampling": {
+          "strata_candidate_count": 1,
+          "strata_talus_order_candidate_count": 5,
+          "talus_candidate_count": 4,
+          "strata_same_logits_change_filter_order_tv": 0.000332209171687693,
+          "both_talus_filter_order_tv": 0.00048052892140134463
+        }
+      },
+      "before-read": {
+        "same_first_argmax": true,
+        "first_logit_distribution_tv": 0.0,
+        "top10_overlap": 9,
+        "common_output_prefix_tokens": 4,
+        "identical_output": false,
+        "first_decision_sampling": {
+          "strata_candidate_count": 1,
+          "strata_talus_order_candidate_count": 1,
+          "talus_candidate_count": 1,
+          "strata_same_logits_change_filter_order_tv": 0.0,
+          "both_talus_filter_order_tv": 0.0
+        }
+      }
+    },
+    "sampler_ablation": {
+      "form": "slow-input",
+      "same_raw_first_logits": true,
+      "max_abs_raw_logit_difference": 0.0,
+      "common_output_prefix_tokens": 131,
+      "old_filter_common_prefix_with_talus": 21,
+      "identical_output": true
+    }
+  },
+  "cache_replay": {
+    "seed": 1702,
+    "target_tokens": 38303,
+    "historical_reuse": 37033,
+    "warm_prefix_length": 37033,
+    "actual_reused": 37033,
+    "read": 1270,
+    "call_cap": 512,
+    "output_count": 169,
+    "warm_output_sha256": "1519c220d2d74dc649388a223cda810952dd502140c561a230d256ed18f10d2b",
+    "cold_output_sha256": "4cd59911a8e86188b3829ec9043b3512a99b785610fd5dc53866ba33b22ce1cf",
+    "identical_completed_output": false,
+    "warm_thinking_close_at": 102,
+    "warm_tool_open_at": 103,
+    "cold_tool_open_at": 85,
+    "raw_first_logit_tv": 0.05302469258794024,
+    "same_raw_first_logits": false,
+    "same_first_argmax": true,
+    "design": "One synthetic preceding prefill of the recorded shared prefix. All previous turns were not replayed."
+  },
+  "paired_replay_timing": {
+    "strata": [
+      {
+        "prompt": 38303,
+        "reused": 0,
+        "read": 38303,
+        "prefill_ms": 112987.0,
+        "prefill_tps": 339.0,
+        "generated": 131,
+        "decode_ms": 4425.0
+      },
+      {
+        "prompt": 65053,
+        "reused": 38299,
+        "read": 26754,
+        "prefill_ms": 82503.0,
+        "prefill_tps": 324.3,
+        "generated": 84,
+        "decode_ms": 2908.0
+      }
+    ],
+    "talus": [
+      {
+        "prompt": 38303,
+        "reused": 0,
+        "read": 38303,
+        "prefill_ms": 33342.0,
+        "prefill_tps": 1148.8,
+        "generated": 183,
+        "decode_ms": 5105.0
+      },
+      {
+        "prompt": 65053,
+        "reused": 38299,
+        "read": 26754,
+        "prefill_ms": 22001.0,
+        "prefill_tps": 1216.0,
+        "generated": 166,
+        "decode_ms": 4715.0
+      }
+    ],
+    "strata_talus_filter_order": [
+      {
+        "prompt": 38303,
+        "reused": 0,
+        "read": 38303,
+        "prefill_ms": 115319.0,
+        "prefill_tps": 332.1,
+        "generated": 131,
+        "decode_ms": 4504.0
+      }
+    ]
+  },
+  "live_slow_turn": {
+    "input_tokens": 38303,
+    "reused_tokens": 37033,
+    "read_tokens": 1270,
+    "prefill_seconds": 4.224,
+    "native_generated_tokens": 26887,
+    "native_decode_seconds": 949.771,
+    "completed_tool": "read",
+    "reasoning_tokens": 26815,
+    "duplicate_16_word_window_fraction": 0.0774
+  }
+}

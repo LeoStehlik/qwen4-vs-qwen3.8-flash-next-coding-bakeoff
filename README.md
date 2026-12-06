@@ -33,6 +33,8 @@ Repairing the Strata port raised the frozen upsert score from 1/14 to 8/14 on th
 
 Native Talus + Titus T2 solved the same upsert ticket twice, in **21m54s** and **22m08s**. The second solution used two SQL writes for 200 mixed rows. A separate Talus run behind the Strata frontend used a fixed seed schedule and timed out before editing. [Native repeat and controlled first-turn replays](docs/talus-native-repeat.md)
 
+The fresh run through Strata’s own engine reached its first source edit at **29m33s** and scored **14/14** at the 60-minute cutoff. The follow-up measures time spent generating and replays the slow turn through both native engines. [Native Strata result and same-input controls](docs/strata-native-repeat.md)
+
 ## Reproduce the scores
 
 A Linux machine with Git, Docker, Python 3 and `tar` can replay the saved work on CPU. Run from the repository root.

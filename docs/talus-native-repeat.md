@@ -40,3 +40,5 @@ The stored 64-token opening from the slow run has hash prefix `d4fe31eb1038`. At
 Tiercel’s persistent Qwen3.8 Flash-Next service was restored. The live process used the Fateev adapter at two passes. An authenticated request from Kobe’s configured OpenCode provider returned the expected answer at 2026-12-06T12:45:40+00:00.
 
 [Recorded results](../results/titus-t2/native-repeat/results.json) · [Generated patch](../patches/titus-t2/upsert-talus-native-repeat.patch) · [Independent final grade](../results/titus-t2/native-repeat/grade.json) · [Scored source snapshots](../results/titus-t2/native-repeat/scored-edits.json) · [First-decision controls](../results/titus-t2/native-repeat/first-call-probes.json)
+
+The [native Strata follow-up](strata-native-repeat.md) runs the same task and compares both engines directly on the long generation.
