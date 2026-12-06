@@ -1,0 +1,353 @@
+{
+  "task": "sqlite-utils mixed-column upsert",
+  "opencode": "2.3.2",
+  "cpu_base_commit": "8c3da23ae856055a67bb5325364e52fde8074ec4",
+  "patch_sha256": "ae2283ea2788724758b7d690f87d08fcfb0905b236d37e061bad5b7817f7aefc",
+  "scored_session_created_utc": "2026-12-06T17:46:21.268Z",
+  "scored_session_final_update_utc": "2026-12-06T18:31:37.086Z",
+  "client_rate_method": "Sum of output plus reasoning tokens divided by sum of streamed minus firstToken seconds across timed assistant messages.",
+  "client_comparison": {
+    "flash_next_t2": {
+      "assistant_messages": 25,
+      "output_and_reasoning_tokens": 16822,
+      "first_to_last_milliseconds_sum": 481335,
+      "streaming_tokens_per_second": 34.95,
+      "handoff_seconds": 638.998
+    },
+    "talus_t2_original": {
+      "assistant_messages": 36,
+      "output_and_reasoning_tokens": 39266,
+      "first_to_last_milliseconds_sum": 1079669,
+      "streaming_tokens_per_second": 36.37,
+      "handoff_seconds": 1314.01
+    },
+    "talus_t2_repeat": {
+      "assistant_messages": 36,
+      "output_and_reasoning_tokens": 40786,
+      "first_to_last_milliseconds_sum": 1124233,
+      "streaming_tokens_per_second": 36.28,
+      "handoff_seconds": 1328.421
+    },
+    "talus_t2_mtp": {
+      "assistant_messages": 70,
+      "output_and_reasoning_tokens": 113362,
+      "first_to_last_milliseconds_sum": 2362211,
+      "streaming_tokens_per_second": 47.99,
+      "handoff_seconds": 2715.818
+    }
+  },
+  "mtp_config": {
+    "weights": "Qwen4-35B-A3B UD-Q4_K_XL",
+    "adapter": "Titus T2",
+    "talus_commit": "c3b7e597b4641f0a8494b22bb47d51c26a590f4e",
+    "max_context": 245760,
+    "prefill": "auto:16384",
+    "kv": "int8",
+    "expert_cache": 10240,
+    "temperature": 0.2,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0,
+    "reasoning_effort": "high",
+    "seed": "engine-selected for scored requests",
+    "spec_window": 5,
+    "spec_min_p": 0.5,
+    "mtp_window": 8192,
+    "suffix_draft": 0,
+    "talus_copy": 0,
+    "draft_vocabulary": "data/draft_vocab_en.bin",
+    "sidecar": "unsloth/Qwen4-35B-A3B-GGUF/MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf",
+    "sidecar_git_revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+    "sidecar_sha256": "397b01d27efe1fc0f3f53bafb33f9d4f065cb1c22d7e4b5d042823e03b571f89"
+  },
+  "source_edit_replays": [
+    {
+      "elapsed_seconds": 861.2,
+      "acceptance": 8,
+      "total": 14,
+      "regression": 157,
+      "writes": 2,
+      "matches_observed_checkpoint": false
+    },
+    {
+      "elapsed_seconds": 875.2,
+      "acceptance": 14,
+      "total": 14,
+      "regression": 157,
+      "writes": 2,
+      "matches_observed_checkpoint": true
+    },
+    {
+      "elapsed_seconds": 1714.3,
+      "acceptance": 14,
+      "total": 14,
+      "regression": 157,
+      "writes": 2,
+      "matches_observed_checkpoint": false
+    },
+    {
+      "elapsed_seconds": 1952.5,
+      "acceptance": 14,
+      "total": 14,
+      "regression": 157,
+      "writes": 2,
+      "matches_observed_checkpoint": false
+    },
+    {
+      "elapsed_seconds": 2212.2,
+      "acceptance": 14,
+      "total": 14,
+      "regression": 157,
+      "writes": 2,
+      "matches_observed_checkpoint": false
+    }
+  ],
+  "greedy_opening_replay": {
+    "prompt_tokens": 6144,
+    "prompt_sha256": "37be175581606b23f497124c8caacdff87f6aea3abcc27d222d87ec4e2443108",
+    "maximum_output": 256,
+    "temperature": 0,
+    "top_k": 1,
+    "seed": 1702,
+    "baseline_tokens": 101,
+    "mtp_tokens": 101,
+    "baseline_sha256": "9fcddc05ad09009b6774c2e248003f7fb2f93b199da3d7d653362c77c494f337",
+    "mtp_sha256": "9fcddc05ad09009b6774c2e248003f7fb2f93b199da3d7d653362c77c494f337",
+    "common_prefix_tokens": 101,
+    "identical": true
+  },
+  "longest_mtp_request": {
+    "prompt_tokens": 84554,
+    "generated_tokens": 20194,
+    "decode_milliseconds": 421265
+  },
+  "runs": {
+    "original": {
+      "seconds": 1314.01,
+      "wall_seconds": 1315.6,
+      "prompt_hash": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+      "timed_out": false,
+      "outcome": "succeeded",
+      "agent_tokens": 39266,
+      "native_requests": 36,
+      "native_generated": 39302,
+      "weighted_decode_tps": 36.28,
+      "decode_seconds": 1083.42,
+      "prefill_seconds": 79.53,
+      "opening_prompt": 6144,
+      "drafted": 0,
+      "accepted": 0,
+      "acceptance_percent": null,
+      "first_explicit_source_edit_seconds": 543.488,
+      "tools": {
+        "glob": 1,
+        "shell": 15,
+        "grep": 10,
+        "read": 15,
+        "edit": 4
+      },
+      "tool_outcomes": {
+        "completed": 45
+      },
+      "grade": {
+        "acceptance": {
+          "passed": 14,
+          "total": 14,
+          "skipped": 0,
+          "failed": [],
+          "errors": [],
+          "rc": 0
+        },
+        "regression": {
+          "passed": 157,
+          "total": 157,
+          "skipped": 0,
+          "failed": [],
+          "errors": [],
+          "rc": 0
+        },
+        "full": {
+          "passed": 1519,
+          "total": 1535,
+          "skipped": 16,
+          "failed": [],
+          "errors": [],
+          "rc": 0
+        }
+      },
+      "batch_probe": {
+        "rows": 200,
+        "writes": 200
+      }
+    },
+    "repeat": {
+      "seconds": 1328.421,
+      "wall_seconds": 1330.6,
+      "prompt_hash": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+      "timed_out": false,
+      "outcome": "succeeded",
+      "agent_tokens": 40786,
+      "native_requests": 36,
+      "native_generated": 40822,
+      "weighted_decode_tps": 36.18,
+      "decode_seconds": 1128.32,
+      "prefill_seconds": 82.34,
+      "opening_prompt": 6144,
+      "drafted": 0,
+      "accepted": 0,
+      "acceptance_percent": null,
+      "first_explicit_source_edit_seconds": 733.937,
+      "tools": {
+        "glob": 1,
+        "shell": 17,
+        "grep": 12,
+        "read": 14,
+        "edit": 3
+      },
+      "tool_outcomes": {
+        "completed": 47
+      },
+      "grade": {
+        "acceptance": {
+          "passed": 14,
+          "total": 14,
+          "skipped": 0,
+          "failed": [],
+          "errors": [],
+          "rc": 0
+        },
+        "regression": {
+          "passed": 157,
+          "total": 157,
+          "skipped": 0,
+          "failed": [],
+          "errors": [],
+          "rc": 0
+        },
+        "full": {
+          "passed": 1519,
+          "total": 1535,
+          "skipped": 16,
+          "failed": [],
+          "errors": [],
+          "rc": 0
+        }
+      },
+      "batch_probe": {
+        "rows": 200,
+        "writes": 2
+      }
+    },
+    "mtp": {
+      "seconds": 2715.818,
+      "wall_seconds": 2717.9,
+      "prompt_hash": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+      "timed_out": false,
+      "outcome": "succeeded",
+      "agent_tokens": 113362,
+      "native_requests": 71,
+      "native_generated": 120525,
+      "weighted_decode_tps": 47.88,
+      "decode_seconds": 2517.28,
+      "prefill_seconds": 134.71,
+      "opening_prompt": 6144,
+      "drafted": 168961,
+      "accepted": 69520,
+      "acceptance_percent": 41.1,
+      "first_explicit_source_edit_seconds": 861.188,
+      "tools": {
+        "shell": 34,
+        "grep": 8,
+        "read": 20,
+        "write": 1,
+        "edit": 6
+      },
+      "tool_outcomes": {
+        "completed": 69
+      },
+      "grade": {
+        "acceptance": {
+          "passed": 14,
+          "total": 14,
+          "skipped": 0,
+          "failed": [],
+          "errors": [],
+          "rc": 0
+        },
+        "regression": {
+          "passed": 157,
+          "total": 157,
+          "skipped": 0,
+          "failed": [],
+          "errors": [],
+          "rc": 0
+        },
+        "full": {
+          "passed": 1519,
+          "total": 1535,
+          "skipped": 16,
+          "failed": [],
+          "errors": [],
+          "rc": 0
+        }
+      },
+      "batch_probe": {
+        "rows": 200,
+        "writes": 2
+      }
+    }
+  },
+  "conditions": {
+    "scoring_and_grading_start_utc": "2026-12-06T17:46:18+00:00",
+    "grading_finished_utc": "2026-12-06T18:32:33+00:00",
+    "production_health_samples": 555,
+    "production_busy_samples": 0,
+    "production_unknown_samples": 0,
+    "minimum_mem_available_mib": 12138
+  },
+  "authored_tests": {
+    "nodes": [
+      "tests/test_upsert.py::test_upsert_all_partial_records_do_not_erase_omitted_columns",
+      "tests/test_upsert.py::test_upsert_all_partial_records_explicit_none_writes_null",
+      "tests/test_upsert.py::test_upsert_all_repeated_pk_applied_in_input_order",
+      "tests/test_upsert.py::test_upsert_all_interleaving_keysets_preserve_input_order",
+      "tests/test_upsert.py::test_upsert_all_new_rows_use_defaults_for_omitted_fields",
+      "tests/test_upsert.py::test_upsert_all_partial_records_composite_pk",
+      "tests/test_upsert.py::test_upsert_all_partial_records_hash_id",
+      "tests/test_upsert.py::test_upsert_all_partial_records_conversions",
+      "tests/test_upsert.py::test_upsert_all_partial_records_generator",
+      "tests/test_upsert.py::test_upsert_all_partial_records_across_batch_boundaries",
+      "tests/test_upsert.py::test_upsert_all_homogeneous_batch_is_single_statement",
+      "tests/test_upsert.py::test_upsert_all_heterogeneous_batch_uses_one_statement_per_keyset",
+      "tests/test_upsert.py::test_insert_all_heterogeneous_records_unchanged"
+    ],
+    "base": {
+      "passed": 12,
+      "total": 23,
+      "skipped": 0,
+      "failed": [
+        "test_upsert_all_partial_records_do_not_erase_omitted_columns[False]",
+        "test_upsert_all_partial_records_do_not_erase_omitted_columns[True]",
+        "test_upsert_all_repeated_pk_applied_in_input_order[False]",
+        "test_upsert_all_repeated_pk_applied_in_input_order[True]",
+        "test_upsert_all_partial_records_composite_pk[False]",
+        "test_upsert_all_partial_records_composite_pk[True]",
+        "test_upsert_all_partial_records_generator[False]",
+        "test_upsert_all_partial_records_generator[True]",
+        "test_upsert_all_partial_records_across_batch_boundaries[False]",
+        "test_upsert_all_partial_records_across_batch_boundaries[True]",
+        "test_upsert_all_heterogeneous_batch_uses_one_statement_per_keyset"
+      ],
+      "errors": [],
+      "rc": 1
+    },
+    "candidate": {
+      "passed": 23,
+      "total": 23,
+      "skipped": 0,
+      "failed": [],
+      "errors": [],
+      "rc": 0
+    }
+  }
+}

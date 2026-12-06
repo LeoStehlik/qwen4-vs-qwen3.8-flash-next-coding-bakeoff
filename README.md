@@ -29,13 +29,15 @@ On the schema ticket, Flash-Next had already finished when Qwen4 made its first 
 
 ## Follow-up with the Qwen4 Titus two-pass adapter
 
-[All 16 scored sessions in chronological order, with CET timestamps and Leo’s verdict](docs/titus-coding-timeline.md)
+[All 17 scored sessions in chronological order, with CET timestamps and Leo’s verdict](docs/titus-coding-timeline.md)
 
 Repairing the Strata port raised the frozen upsert score from 1/14 to 8/14 on the same seed schedule. On a separate WrenLore clipboard task the repaired engine scored 11/13 and missed the public TypeScript contract. The follow-up includes the matched Talus rerun, saved patches, a three-way clipboard replay and numerical reference checks. [Results and controls](docs/titus-t2.md)
 
 Native Talus + Titus T2 solved the same upsert ticket twice, in **21m54s** and **22m08s**. The second solution used two SQL writes for 200 mixed rows. A separate Talus run behind the Strata frontend used a fixed seed schedule and timed out before editing. [Native repeat and controlled first-turn replays](docs/talus-native-repeat.md)
 
 The fresh run through Strata’s own engine reached its first source edit at **29m33s** and scored **14/14** at the 60-minute cutoff. The follow-up measures time spent generating and replays the slow turn through both native engines. [Native Strata result and same-input controls](docs/strata-native-repeat.md)
+
+With native MTP enabled, Talus decoded **32% faster**. Its two-write patch passed at **14m35s**, and OpenCode handed it over at **45m16s**. Flash-Next finished the same ticket in **10m39s** with 16,822 tokens versus 113,362 for Qwen4 + MTP. [Four-run comparison, patch and first-passing edit](docs/talus-mtp-upsert.md)
 
 ## Reproduce the scores
 
