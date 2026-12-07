@@ -75,7 +75,13 @@
       "total": 14,
       "regression": 157,
       "writes": 2,
-      "matches_observed_checkpoint": true
+      "matches_observed_checkpoint": true,
+      "statement_sizes": [
+        {
+          "rows_per_statement": 100,
+          "statements": 2
+        }
+      ]
     },
     {
       "elapsed_seconds": 1714.3,
@@ -177,7 +183,13 @@
       },
       "batch_probe": {
         "rows": 200,
-        "writes": 200
+        "writes": 200,
+        "statement_sizes": [
+          {
+            "rows_per_statement": 1,
+            "statements": 200
+          }
+        ]
       }
     },
     "repeat": {
@@ -235,7 +247,13 @@
       },
       "batch_probe": {
         "rows": 200,
-        "writes": 2
+        "writes": 2,
+        "statement_sizes": [
+          {
+            "rows_per_statement": 100,
+            "statements": 2
+          }
+        ]
       }
     },
     "mtp": {
@@ -293,7 +311,13 @@
       },
       "batch_probe": {
         "rows": 200,
-        "writes": 2
+        "writes": 2,
+        "statement_sizes": [
+          {
+            "rows_per_statement": 100,
+            "statements": 2
+          }
+        ]
       }
     }
   },
@@ -349,5 +373,15 @@
       "errors": [],
       "rc": 0
     }
+  },
+  "flash_next_batch_probe": {
+    "rows": 200,
+    "writes": 200,
+    "statement_sizes": [
+      {
+        "rows_per_statement": 1,
+        "statements": 200
+      }
+    ]
   }
 }

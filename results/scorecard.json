@@ -200,7 +200,13 @@
         },
         "mixed_batch_probe": {
           "rows": 200,
-          "writes": 2
+          "writes": 2,
+          "statement_sizes": [
+            {
+              "rows_per_statement": 100,
+              "statements": 2
+            }
+          ]
         },
         "opencode": {
           "rc": 0,
@@ -340,7 +346,13 @@
         },
         "mixed_batch_probe": {
           "rows": 200,
-          "writes": 200
+          "writes": 200,
+          "statement_sizes": [
+            {
+              "rows_per_statement": 1,
+              "statements": 200
+            }
+          ]
         },
         "opencode": {
           "rc": 0,

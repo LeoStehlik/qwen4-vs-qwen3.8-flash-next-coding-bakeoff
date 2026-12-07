@@ -28,7 +28,7 @@ These are the 17 scored OpenCode coding sessions from 4–6 December 2026 on Tie
 
 Our Strata + Titus implementation for looped Qwen4 still doesn’t seem reliable enough for day-to-day coding. If we use looped Qwen4, I’d use **native Talus + Titus**. It did a consistently good job on the upsert ticket, finishing both MTP-off runs with 14/14 in about 22 minutes.
 
-**Our Strata implementation of Qwen3.8 Flash-Next in a two-pass loop is still my first choice on Tiercel.** On the same ticket it scored 14/14 in **10m39s**, over twice as fast as either native Talus + Titus MTP-off run. That’s the comparison behind my choice. The separate batching probe showed an advantage for the second Talus patch, which handled the 200 mixed rows in two writes. The first Talus patch and the Flash-Next patch each used 200. [Original coding comparison](https://github.com/LeoStehlik/qwen4-vs-qwen3.8-flash-next-coding-bakeoff/blob/2ea1d681d11ccfb6b11d233f54ed9b32402abe79/README.md)
+**Our Strata implementation of Qwen3.8 Flash-Next in a two-pass loop is still my first choice on Tiercel.** On the same ticket it scored 14/14 in **10m39s**, over twice as fast as either native Talus + Titus MTP-off run. That’s the comparison behind my choice. On the 200-row batching probe, the second Talus patch used two 100-row statements. The first Talus patch and Flash-Next each used 200 single-row statements. [Original coding comparison](https://github.com/LeoStehlik/qwen4-vs-qwen3.8-flash-next-coding-bakeoff/blob/2ea1d681d11ccfb6b11d233f54ed9b32402abe79/README.md)
 
 ## First edit, first passing patch and end of session
 
@@ -41,7 +41,7 @@ Our Strata + Titus implementation for looped Qwen4 still doesn’t seem reliable
 
 The first-edit timestamps come from completed OpenCode edits. In runs #15 and #16 we also captured source changes every eight seconds and graded them independently after the agent stopped. In #16 the three successive patches scored 1/14, 8/14 and 14/14. The last of those passed all 157 targeted regressions and used two SQL writes. The final patch passed 1,519 full-suite tests, with 16 skipped. [Strata snapshots, grades and timings](https://github.com/LeoStehlik/qwen4-vs-qwen3.8-flash-next-coding-bakeoff/blob/2ea1d681d11ccfb6b11d233f54ed9b32402abe79/results/titus-t2/strata-native-repeat.json)
 
-Run #17’s second source edit passed every hidden and targeted regression check. It already handled 200 mixed rows in two writes. The agent spent another **30m41s** adding tests and checking its work. [MTP comparison with Flash-Next and both native Talus baselines](talus-mtp-upsert.md)
+Run #17’s second source edit passed every hidden and targeted regression check. It already handled the mixed batch in two SQL statements of 100 rows each. The agent spent another **30m41s** adding tests and checking its work. [MTP comparison with Flash-Next and both native Talus baselines](talus-mtp-upsert.md)
 
 ## Why the Talus and Strata times differ
 

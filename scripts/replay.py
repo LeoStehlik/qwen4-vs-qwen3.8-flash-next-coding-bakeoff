@@ -60,7 +60,9 @@ def verify_result(arm, task, observed, full):
         summary.append(f"full {got['passed']} passed, {got['skipped']} skipped")
     if "batch_probe" in observed:
         check("mixed-batch probe", observed["batch_probe"], record["mixed_batch_probe"])
-        summary.append(f"{observed['batch_probe']['writes']} SQL writes")
+        sizes = observed["batch_probe"]["statement_sizes"]
+        shape = ", ".join(f"{size['statements']} × {size['rows_per_statement']}" for size in sizes)
+        summary.append(f"SQL statements × rows per statement: {shape}")
     if "sequence_probe" in observed:
         got = observed["sequence_probe"]
         expected_failures = [case for case in record["scored"]["acceptance"]["failed"]
@@ -112,8 +114,11 @@ def main():
     parser.add_argument("--upstream", type=Path, help="existing git clone with all pinned commits")
     parser.add_argument("--full", action="store_true", help="also check all recorded full-suite baselines")
     parser.add_argument("--author-tests", action="store_true", help="also replay tests added by the models")
+    parser.add_argument("--probe", action="store_true", help="include the task-specific diagnostic when grading an independent patch")
     parser.add_argument("--patch", type=Path, help="grade an independent patch and print observed scores")
     args = parser.parse_args()
+    if args.probe and not args.patch:
+        parser.error("--probe is for an independent --patch; recorded model replays already include their probe")
     if args.patch and (args.task == "all" or args.arm != "all" or args.author_tests):
         parser.error("--patch requires one --task and uses its own candidate")
 
@@ -130,6 +135,8 @@ def main():
                 subprocess.run(["git", "apply", "--whitespace=nowarn", "--include=sqlite_utils/**",
                                 str(patch)], cwd=checkout, check=True)
             options = ["--full"] if args.full else []
+            if args.probe:
+                options.append("--probe")
             print(json.dumps(grade(checkout, args.image, args.task, "score", *options), indent=2))
             return
         for task in CARD["tasks"] if args.task == "all" else (args.task,):

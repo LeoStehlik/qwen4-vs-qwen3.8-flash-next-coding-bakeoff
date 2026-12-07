@@ -1,19 +1,21 @@
 # Qwen4 + Titus with MTP on the SQLite upsert ticket
 
-Qwen3.8 Flash-Next finished the ticket in **10m39s**. Qwen4 + Titus with multi-token prediction (MTP) had a passing implementation at **14m35s** and handed it over at **45m16s**. Replay of that 14m35s patch showed that it already used only **two SQL writes** for the mixed batch. The remaining **30m41s** included adding regression tests, exercising the CLI and running further checks.
+Qwen3.8 Flash-Next finished the ticket in **10m39s**. Qwen4 + Titus with multi-token prediction (MTP) had a passing implementation at **14m35s** and handed it over at **45m16s**. Replay of that 14m35s patch showed that it already used **two SQL statements, each affecting 100 rows**, for the mixed batch. The remaining **30m41s** included adding regression tests, exercising the CLI and running further checks.
 
 ## Same ticket, four runs on Tiercel
 
 All four used OpenCode, a fresh checkout of `sqlite-utils`, the same upsert brief and grader, and two loop passes. Each final patch passed **14/14 hidden acceptance checks**, **157/157 targeted regressions** and **1,519 full-suite tests** with 16 skipped.
 
-| Model and runtime | OpenCode streaming (tok/s) | OpenCode output tokens | First source edit | Handoff | SQL writes for 200 mixed rows |
+| Model and runtime | OpenCode streaming (tok/s) | OpenCode output tokens | First source edit | Handoff | SQL statements × rows per statement |
 |---|---:|---:|---:|---:|---:|
-| Qwen3.8 Flash-Next · Strata T2 | 34.95 | 16,822 | 4m34s | **10m39s** | 200 |
-| Qwen4 · Talus + Titus T2 · MTP off | 36.37 | 39,266 | 9m03s | 21m54s | 200 |
-| Qwen4 · Talus + Titus T2 · MTP off, repeat | 36.28 | 40,786 | 12m14s | 22m08s | **2** |
-| Qwen4 · Talus + Titus T2 · MTP on | **47.99** | 113,362 | 14m21s | 45m16s | **2** |
+| Qwen3.8 Flash-Next · Strata T2 | 34.95 | 16,822 | 4m34s | **10m39s** | 200 × 1 |
+| Qwen4 · Talus + Titus T2 · MTP off | 36.37 | 39,266 | 9m03s | 21m54s | 200 × 1 |
+| Qwen4 · Talus + Titus T2 · MTP off, repeat | 36.28 | 40,786 | 12m14s | 22m08s | **2 × 100** |
+| Qwen4 · Talus + Titus T2 · MTP on | **47.99** | 113,362 | 14m21s | 45m16s | **2 × 100** |
 
-The streaming rate uses the same calculation for every row. We divided OpenCode’s total output and reasoning tokens by the summed time from first to last streamed token in each assistant message. Handoff runs from session creation to its final update. The SQL probe counts write statements for two consecutive groups of 100 rows with different supplied columns. All four patches stored the expected values. [Original scorecard](../results/scorecard.json) · [Four-run measurements](../results/titus-t2/talus-mtp-upsert.json)
+The streaming rate uses the same calculation for every row. We divided OpenCode’s total output and reasoning tokens by the summed time from first to last streamed token in each assistant message. Handoff runs from session creation to its final update. The probe submits one batch of 200 existing rows: the first 100 update one column and the next 100 update another. It traces each SQL execution and uses SQLite’s change counter to measure the rows affected by that statement. All four patches preserved the omitted values. **For this workload, the two 100-row statements are the better implementation.** They do the same work in 198 fewer SQL executions. Database elapsed time was not measured. [Original scorecard](../results/scorecard.json) · [Four-run measurements](../results/titus-t2/talus-mtp-upsert.json)
+
+Future comparisons will give separate verdicts for correctness, batching efficiency and agent completion time. The original 14-case acceptance grade stays as recorded. [Benchmark method](method.md) · [First native Talus patch](../patches/titus-t2/upsert-talus-native-original.patch)
 
 ## When the fix was ready
 
@@ -34,7 +36,7 @@ The Qwen4 comparison kept the Q4_K_XL weights, Titus T2 adapter, native Talus bi
 From the repository root with the documented Docker image built, run the held-out and full suites on CPU.
 
 ```bash
-python3 scripts/replay.py --task upsert --patch patches/titus-t2/upsert-talus-mtp.patch --full
+python3 scripts/replay.py --task upsert --patch patches/titus-t2/upsert-talus-mtp.patch --full --probe
 ```
 
 [Replay environment and dependencies](reproduce.md)

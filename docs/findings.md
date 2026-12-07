@@ -6,7 +6,7 @@ Imagine that two rows already have both a name and an age. An update submits a n
 
 The implementations differ in a way that a perfect score hides. Qwen4 groups *consecutive* records with the same supplied columns, which keeps the input order while retaining a bulk-write opportunity inside a mixed batch. Flash-Next takes the fast path for a homogeneous batch and falls back to one write per record for a mixed batch. Both passed the original one-statement test for homogeneous input. [Qwen4 implementation and tests](../patches/qwen4/upsert.patch) · [Flash-Next implementation and tests](../patches/flash-next-2p/upsert.patch)
 
-The extra probe preloads 200 rows with two values, then updates one column on the first 100 and a different column on the next 100. SQLite's trace callback counted **2 write statements for Qwen4 and 200 for Flash-Next**. Every row retained the correct untouched value in both runs. Contiguous groups favor Qwen4's design. Alternating shapes, different batch sizes and actual elapsed database time would be useful follow-ups. [Executable probe](../tasks/upsert/batch_probe.py)
+The extra probe preloads 200 rows with two values, then updates one column on the first 100 and a different column on the next 100. A replay with SQLite’s per-statement change counts confirmed **2 statements × 100 rows for Qwen4 and 200 statements × 1 row for Flash-Next**. Every row retained the correct untouched value in both runs. Contiguous groups favor Qwen4's design. Alternating shapes, different batch sizes and actual elapsed database time would be useful follow-ups. [Executable probe](../tasks/upsert/batch_probe.py)
 
 ## SQLite CHECK constraints
 
