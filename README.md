@@ -39,6 +39,10 @@ The fresh run through Strata’s own engine reached its first source edit at **2
 
 With native MTP enabled, Talus decoded **32% faster**. Its two-write patch passed at **14m35s**, and OpenCode handed it over at **45m16s**. Flash-Next finished the same ticket in **10m39s** with 16,822 tokens versus 113,362 for Qwen4 + MTP. [Four-run comparison, patch and first-passing edit](docs/talus-mtp-upsert.md)
 
+## GLM-5.3-Flash on the bulk-upsert ticket
+
+GLM-5.3-Flash EXL3 at 2.60 bpw on Crucible v0.44.3 reached the one-hour cutoff with an empty patch and the starting score of **1/14**. The engine averaged **429 tok/s prefill and 16.0 tok/s decode** across 19 completed coding requests. It processed 494,826 cumulative prompt tokens with zero cache hits. The next experiment isolates prefix reuse on a two-turn tool exchange before another scored run. [Comparison, measurements and next steps](docs/glm53-crucible-upsert.md) · [Machine-readable evidence](results/glm53-crucible/upsert.json)
+
 ## Reproduce the scores
 
 A Linux machine with Git, Docker, Python 3 and `tar` can replay the saved work on CPU. Run from the repository root.
