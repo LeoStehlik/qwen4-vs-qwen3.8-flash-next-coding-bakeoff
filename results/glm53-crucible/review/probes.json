@@ -1,0 +1,62 @@
+{
+  "candidate": [
+    {
+      "probe": "P1: rename races column-add — both commit, final state consistent",
+      "outcome": "pass"
+    },
+    {
+      "probe": "P2a: archive commits between loadContext and trx — createProperty CAS rejects with 409, no partial property",
+      "outcome": "pass"
+    },
+    {
+      "probe": "P2b: createProperty commits first — archive still succeeds (no schema CAS on archive)",
+      "outcome": "pass"
+    },
+    {
+      "probe": "P3: view save whose loadContext raced an archive lands on the archived collection",
+      "outcome": "pass"
+    },
+    {
+      "probe": "P5: three-writer schema race cannot deadlock — no 40P01, state consistent",
+      "outcome": "pass"
+    },
+    {
+      "probe": "P6: archive-vs-view-save race never leaves a view querying a dead property",
+      "outcome": "pass"
+    },
+    {
+      "probe": "P4: stale-revision archive of an in-use property now yields 409, not 400 IN_USE",
+      "outcome": "pass"
+    }
+  ],
+  "base": [
+    {
+      "probe": "P1: rename races column-add — both commit, final state consistent",
+      "outcome": "pass"
+    },
+    {
+      "probe": "P2a: archive commits between loadContext and trx — createProperty CAS rejects with 409, no partial property",
+      "outcome": "pass"
+    },
+    {
+      "probe": "P2b: createProperty commits first — archive still succeeds (no schema CAS on archive)",
+      "outcome": "pass"
+    },
+    {
+      "probe": "P3: view save whose loadContext raced an archive lands on the archived collection",
+      "outcome": "pass"
+    },
+    {
+      "probe": "P5: three-writer schema race cannot deadlock — no 40P01, state consistent",
+      "outcome": "fail"
+    },
+    {
+      "probe": "P6: archive-vs-view-save race never leaves a view querying a dead property",
+      "outcome": "fail"
+    },
+    {
+      "probe": "P4: stale-revision archive of an in-use property now yields 409, not 400 IN_USE",
+      "outcome": "fail"
+    }
+  ]
+}

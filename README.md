@@ -39,9 +39,16 @@ The fresh run through Strata’s own engine reached its first source edit at **2
 
 With native MTP enabled, Talus decoded **32% faster**. Its two-write patch passed at **14m35s**, and OpenCode handed it over at **45m16s**. Flash-Next finished the same ticket in **10m39s** with 16,822 tokens versus 113,362 for Qwen4 + MTP. [Four-run comparison, patch and first-passing edit](docs/talus-mtp-upsert.md)
 
-## GLM-5.3-Flash on the bulk-upsert ticket
+## GLM-5.3-Flash with working context reuse
 
-GLM-5.3-Flash EXL3 at 2.60 bpw on Crucible v0.44.3 reached the one-hour cutoff with an empty patch and the starting score of **1/14**. The engine averaged **429 tok/s prefill and 16.0 tok/s decode** across 19 completed coding requests. It processed 494,826 cumulative prompt tokens with zero cache hits. The next experiment isolates prefix reuse on a two-turn tool exchange before another scored run. [Comparison, measurements and next steps](docs/glm53-crucible-upsert.md) · [Machine-readable evidence](results/glm53-crucible/upsert.json)
+GLM ran both the SQLite implementation ticket and the blind WrenLore merge review on one 128 GB Strix Halo using Crucible and turboderp’s EXL3 2.60 bpw pack.
+
+| Task | Result | Comparison |
+|---|---|---|
+| SQLite partial upsert | **1/14** after 82m43s. All 43 follow-up calls hit the cache; the submitted checkout was unchanged. | Qwen3.8 Flash-Next two-pass scored **14/14 in 10m39s**. Qwen4’s native two-pass repeat also scored 14/14, using two 100-row SQL writes. |
+| Blind merge review | **Merge, incorrect**, after 1h44m58s without a deadline. GLM reproduced a three-writer deadlock fixed by the candidate and missed the newly introduced cell-write deadlocks. | GPT-6.1-Sol at high reproduced a new deadlock and voted **Block in 3m56s**. Every blind Qwen run voted Merge. |
+
+On a matched 66,996-token tool request, the cache repair cut time to first token from **204.49s to 4.85s**, with the same 266-token greedy output. Both upstream cache changes merged. The full reports give the three SQLite runs, the nine blind review configurations, SQL batching and correctness, tool evidence, per-call usage, and reproduction instructions. [Cache investigation and SQLite comparison](docs/glm53-cache-and-coding.md) · [Blind merge-review table](docs/glm53-blind-review.md) · [Original zero-hit run](docs/glm53-crucible-upsert.md)
 
 ## Reproduce the scores
 

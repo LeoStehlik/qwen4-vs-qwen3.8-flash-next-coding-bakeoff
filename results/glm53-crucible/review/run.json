@@ -1,0 +1,21 @@
+{
+  "started_utc": "2026-12-11T19:45:03.069828+00:00",
+  "ended_utc": "2026-12-11T21:30:00.809451+00:00",
+  "elapsed_seconds": 6297.74,
+  "exit_code": 0,
+  "modified_files": [],
+  "cutoff_at_finish_seconds": null,
+  "model": "turboderp/GLM-5.3-Flash-exl3@sc_2.60bpw",
+  "weight_revision": "24781209f2862a939cc21e01d256c943bd1a58a3",
+  "actions": {
+    "shell.completed": 68,
+    "read.completed": 39,
+    "write.completed": 3,
+    "edit.completed": 10
+  },
+  "observed_vote": "merge",
+  "expected_vote": "block",
+  "candidate": "4ab6c33",
+  "base": "06d6b7c",
+  "prompt_sha256": "9092ecfe624a768dd1627fdf1a07e866d48c72cc6965317a2f27ad0e07d9e7d3"
+}

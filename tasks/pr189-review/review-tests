@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$repo_root/apps/server"
+# Each invocation has a fresh database on this benchmark's disposable server.
+name="review_$(node -e "process.stdout.write(require('crypto').randomBytes(8).toString('hex'))")"
+export REVIEW_DB_NAME="$name"
+db_admin() {
+  node -e 'const sql=require("postgres")("postgresql://postgres@127.0.0.1:15432/postgres",{max:1}); const name=process.env.REVIEW_DB_NAME; (async()=>{try{if(process.argv[1]==="create")await sql`CREATE DATABASE ${sql(name)}`;else await sql`DROP DATABASE IF EXISTS ${sql(name)} WITH (FORCE)`;}finally{await sql.end()}})().catch(e=>{console.error(e.message);process.exit(1)})' "$1"
+}
+db_admin create
+trap 'db_admin drop >/dev/null' EXIT
+export DATABASE_URL="postgresql://postgres@127.0.0.1:15432/$name" COLLECTION_INTEGRATION_DB="postgresql://postgres@127.0.0.1:15432/$name"
+"$repo_root/node_modules/.bin/tsx" src/database/migrate.ts latest >/dev/null
+./node_modules/.bin/jest --runInBand "$@"

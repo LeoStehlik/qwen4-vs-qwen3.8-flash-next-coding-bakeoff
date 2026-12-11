@@ -44,3 +44,7 @@ Two public tasks in one Python project, with one attempt per configuration, supp
 4. Time the resulting upsert implementations on disk across contiguous and alternating input shapes. Keep output equality checks alongside throughput.
 
 These are proposed experiments. The four saved submissions and the post-run CPU replays are the available observations.
+
+## GLM follow-up
+
+With reserved checkpoints the 2.60 bpw GLM pack reused 95.32% of SQLite coding prompt tokens and still scored 1/14. In the separate blind review it reproduced a base-only deadlock and approved the known-bad candidate. [SQLite scores, cache controls and limits](glm53-cache-and-coding.md) · [Blind reviewer comparison](glm53-blind-review.md)

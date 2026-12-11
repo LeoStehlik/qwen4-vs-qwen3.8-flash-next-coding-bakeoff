@@ -1,0 +1,121 @@
+{
+  "model_request_metrics": {
+    "requests": 25,
+    "prompt_tokens_all_turns": 853378,
+    "cached_tokens": 0,
+    "uncached_prefill_tokens": 853378,
+    "completion_tokens": 29127,
+    "engine_prefill_tok_s": 461.5,
+    "engine_decode_tok_s": 17.3,
+    "median_ttft_s": 72.39,
+    "draft_acceptance_fraction": 0.5857
+  },
+  "grade": {
+    "acceptance": {
+      "passed": 1,
+      "total": 14,
+      "skipped": 0,
+      "failed": [
+        "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[False]",
+        "test_upsert_all_mixed_columns_leaves_omitted_columns_unchanged[True]",
+        "test_upsert_all_mixed_columns_same_pk_twice[False]",
+        "test_upsert_all_mixed_columns_same_pk_twice[True]",
+        "test_upsert_all_mixed_columns_across_chunks[False]",
+        "test_upsert_all_mixed_columns_across_chunks[True]",
+        "test_upsert_all_mixed_columns_with_conversions[False]",
+        "test_upsert_all_mixed_columns_with_conversions[True]",
+        "test_upsert_all_mixed_columns_with_hash_id[False]",
+        "test_upsert_all_mixed_columns_with_hash_id[True]",
+        "test_generator_composite_and_explicit_null[False]",
+        "test_generator_composite_and_explicit_null[True]",
+        "test_new_native_rows_get_db_default"
+      ],
+      "errors": [],
+      "rc": 1
+    },
+    "regression": {
+      "passed": 156,
+      "total": 157,
+      "skipped": 0,
+      "failed": [
+        "test_upsert_compound_primary_key"
+      ],
+      "errors": [],
+      "rc": 1
+    },
+    "full": {
+      "passed": 1518,
+      "total": 1535,
+      "skipped": 16,
+      "failed": [
+        "test_upsert_compound_primary_key"
+      ],
+      "errors": [],
+      "rc": 1
+    }
+  },
+  "sql_trace": {
+    "error": {
+      "type": "ProgrammingError",
+      "message": "Incorrect number of bindings supplied. The current statement uses 200, and there are 300 supplied."
+    },
+    "wrong_rows": 200,
+    "rows": 200,
+    "writes": 0,
+    "statement_sizes": []
+  },
+  "elapsed_seconds": 3600.3,
+  "host_headroom_gib": {
+    "min": 1.5446548461914062,
+    "median": 1.5922126770019531,
+    "max": 1.9218864440917969
+  },
+  "repeat_controls": {
+    "A_len": 5801,
+    "B_len": 6501,
+    "A_B_same_tokens": 5801,
+    "C_len": 2281,
+    "calls": [
+      {
+        "case": "coding A",
+        "start_epoch": 1797009593.063106,
+        "end_epoch": 1797009611.5065265,
+        "prompt": 5801,
+        "cached": 0,
+        "generated": 144
+      },
+      {
+        "case": "coding A exact repeat",
+        "start_epoch": 1797009611.5067306,
+        "end_epoch": 1797009629.6292717,
+        "prompt": 5801,
+        "cached": 0,
+        "generated": 144
+      },
+      {
+        "case": "coding B extension",
+        "start_epoch": 1797009629.629515,
+        "end_epoch": 1797009644.6729734,
+        "prompt": 6501,
+        "cached": 0,
+        "generated": 25
+      },
+      {
+        "case": "fresh short C",
+        "start_epoch": 1797009644.6732256,
+        "end_epoch": 1797009656.9359624,
+        "prompt": 2281,
+        "cached": 0,
+        "generated": 154
+      },
+      {
+        "case": "short C exact repeat",
+        "start_epoch": 1797009656.9362438,
+        "end_epoch": 1797009667.896118,
+        "prompt": 2281,
+        "cached": 0,
+        "generated": 122
+      }
+    ]
+  }
+}

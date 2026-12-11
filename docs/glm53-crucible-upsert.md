@@ -1,6 +1,6 @@
 # GLM-5.3-Flash on the SQLite bulk-upsert ticket
 
-On 11 December 2026, GLM-5.3-Flash on Crucible reached the one-hour cutoff with an empty patch. OpenCode completed 28 tool calls. Its three writes created temporary reproduction scripts, and it made no edit to the checkout. The starting revision already passed one of the 14 acceptance cases. **The score was 1/14.** Tiercel has returned to serving Qwen4 on Talus + Titus two-pass. The GLM checkpoint is retained locally for a context-reuse investigation, with Crucible stopped and disabled at boot. [Run evidence](../results/glm53-crucible/upsert.json)
+On 11 December 2026, GLM-5.3-Flash on Crucible reached the one-hour cutoff with an empty patch. OpenCode completed 28 tool calls. Its three writes created temporary reproduction scripts, and it made no edit to the checkout. The starting revision already passed one of the 14 acceptance cases. **The score was 1/14.** After **this first run**, Tiercel temporarily returned to Qwen4 on Talus + Titus. The later investigation and two additional SQLite runs are documented in the [follow-up report](glm53-cache-and-coding.md). [Run evidence](../results/glm53-crucible/upsert.json)
 
 ## Same ticket, same deadline
 
@@ -39,7 +39,9 @@ The agent ran from 07:01 to 08:01 UTC against the frozen prompt and checkout. It
 
 All 19 completed main requests reported a cache miss. Each reported a 5,638-token shared prefix and zero cached tokens. Crucible also prepared previous tool replies for potential reuse, and all 19 completed preparations reported zero cached tokens. The table excludes the separate title-generation request. The wait total is measured time spent waiting for that work. How much disabling it would save requires an A/B run. This single trial leaves open how GLM would perform with working prefix reuse. [Per-turn measurements](../results/glm53-crucible/upsert.json)
 
-## Next experiment
+## Investigation plan recorded after the first run
+
+The [follow-up](glm53-cache-and-coding.md) gives the measured results and remaining limits.
 
 1. **Measure a known reusable prefix.** In an isolated window, start the pinned engine and pack with the settings above. Send a fixed long prompt, then send a second request preserving the first turn and appending a short follow-up. Record a cold control and several warm repeats. Repeat with a real OpenCode read-tool round trip. Keep tool schemas, system prompt, conversation identity and slot stable. Record rendered prefix overlap, cached and processed tokens, time to first streamed content, and whether the answer uses the tool result correctly.
 2. **Isolate tool-reply preparation.** Replay the same tool exchange with the v0.44.3 default and with `--extend-tool-tails 0`. Restart between conditions and warm the first turn identically. Compare second-turn latency, cached tokens and tail-wait time separately. A shorter wait with zero cached tokens would identify avoidable work while leaving the reuse failure open.
