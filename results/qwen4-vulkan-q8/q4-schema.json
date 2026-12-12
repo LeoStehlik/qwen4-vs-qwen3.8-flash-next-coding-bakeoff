@@ -1,0 +1,105 @@
+{
+  "workload": "checks",
+  "agent": {
+    "model": "qwen4-35b-a3b-ud-q4_k_xl",
+    "exit": 0,
+    "timed_out": false,
+    "wall_seconds_including_cleanup": 1332.7,
+    "session_last_update_seconds": 1330.767,
+    "idle_outcome": "succeeded",
+    "assistant_rows": 40,
+    "recorded_generated_tokens": 69731,
+    "prompt_sha256_sent": "26d68fcfa8b8a636e7fa5467a7affccebfa8b0982dc0477202267fcc8234ac37"
+  },
+  "first_visible_event_utc": "2026-12-11T22:51:33.254000+00:00",
+  "last_visible_event_utc": "2026-12-11T23:13:35.423000+00:00",
+  "first_production_edit_seconds_from_first_event": 1103.1,
+  "first_passing_patch_seconds_from_first_event": null,
+  "sampling_interval_seconds": 8,
+  "snapshot_acceptance": [
+    [
+      "1.patch",
+      0,
+      15
+    ],
+    [
+      "2.patch",
+      0,
+      15
+    ],
+    [
+      "3.patch",
+      0,
+      15
+    ],
+    [
+      "4.patch",
+      6,
+      15
+    ],
+    [
+      "5.patch",
+      6,
+      15
+    ]
+  ],
+  "tools": {
+    "edit": 6,
+    "glob": 1,
+    "grep": 13,
+    "read": 17,
+    "shell": 8
+  },
+  "acceptance": {
+    "passed": 6,
+    "total": 15,
+    "skipped": 0,
+    "failed": [
+      "test_literal_options[s IN ('one','it''s two')-expected0]",
+      "test_literal_options[s IN (1,2,3)-expected1]",
+      "test_transform_keeps_data_and_enforces_both_checks",
+      "test_rename_handles_literals_functions_quoted_names",
+      "test_rename_ignores_collation_and_cast_type",
+      "test_line_comment_newline_and_enforcement",
+      "test_drop_owning_column_preserves_unrelated_check",
+      "test_drop_referenced_column_atomic",
+      "test_reorder_rename_and_remove_comments"
+    ],
+    "errors": [],
+    "rc": 1
+  },
+  "regression": {
+    "passed": 179,
+    "total": 179,
+    "skipped": 0,
+    "failed": [],
+    "errors": [],
+    "rc": 0
+  },
+  "full": {
+    "passed": 1385,
+    "total": 1401,
+    "skipped": 16,
+    "failed": [],
+    "errors": [],
+    "rc": 0
+  },
+  "task_probe": {
+    "passed": 8,
+    "total": 15,
+    "skipped": 0,
+    "failed": [
+      "test_transform_keeps_data_and_enforces_both_checks",
+      "test_rename_handles_literals_functions_quoted_names",
+      "test_rename_ignores_collation_and_cast_type",
+      "test_line_comment_newline_and_enforcement",
+      "test_drop_owning_column_preserves_unrelated_check",
+      "test_drop_referenced_column_atomic",
+      "test_reorder_rename_and_remove_comments"
+    ],
+    "errors": [],
+    "rc": 1
+  },
+  "production_patch": "patches/qwen4-vulkan-q8/q4-schema.patch",
+  "production_patch_sha256": "0e7b4a7327af16cf8bc226079c208756ba547d1bdfbac2113343e2f9fd5a3b0b"
+}

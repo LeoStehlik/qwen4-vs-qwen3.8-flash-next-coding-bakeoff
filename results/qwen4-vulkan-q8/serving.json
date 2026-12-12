@@ -1,0 +1,42 @@
+{
+  "engine": {
+    "repo": "sudoingX/llama.cpp",
+    "commit": "b3031b9ca11d2e0b7d24b6ab65bed3c8f167f8c8",
+    "recipe": "sudoingX/qwen4-35b-mtp",
+    "recipe_commit": "7c01d079a7039b3f9264794faafd8880a033b1b8",
+    "recipe_script": "strix-halo/env.sh",
+    "additional_env": {
+      "GGML_VK_DISABLE_INTEGER_DOT_PRODUCT": "1"
+    },
+    "flags": "--device Vulkan0 -ngl 99 -fa on -c 262144 -ctk f16 -ctv f16 --parallel 1 --fit off --spec-type draft-mtp --spec-draft-n-max 3 --jinja -bs -b 4096 -ub 4096 --temp 1 --top-p 0.95 --top-k 20 --min-p 0"
+  },
+  "model_repo": "unsloth/Qwen4-35B-A3B-GGUF",
+  "shards": {
+    "Q8_0": {
+      "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+      "files": {
+        "Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf": {
+          "bytes": 38232743776,
+          "sha256": "6c05843b3969dfe5cddd363859390cbd3c945442feee71928c03a15ac539ba04"
+        },
+        "Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf": {
+          "bytes": 21760487616,
+          "sha256": "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e"
+        }
+      }
+    },
+    "UD-Q4_K_XL": {
+      "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+      "files": {
+        "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf": {
+          "bytes": 24719106144,
+          "sha256": "c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8"
+        },
+        "Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf": {
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        }
+      }
+    }
+  }
+}

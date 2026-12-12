@@ -1,0 +1,186 @@
+diff --git a/apps/client/src/hooks/use-clipboard.ts b/apps/client/src/hooks/use-clipboard.ts
+index 0bf1d2a..b243249 100644
+--- a/apps/client/src/hooks/use-clipboard.ts
++++ b/apps/client/src/hooks/use-clipboard.ts
+@@ -1,10 +1,11 @@
+ // Source: https://github.com/mantinedev/mantine/blob/master/packages/@mantine/hooks/src/use-clipboard/use-clipboard.ts
+ // polyfilled to support execCommand fallback
+-import { useState } from "react";
++import { useRef, useState } from "react";
+ import { execCommandCopy } from "@wrenlore/editor-ext";
+ 
+ export type UseClipboardOptions = {
+   timeout?: number;
++  onError?: (error: Error) => void;
+ };
+ 
+ export type UseClipboardReturnValue = {
+@@ -19,42 +20,76 @@ export function useClipboard(
+ ): UseClipboardReturnValue {
+   const [error, setError] = useState<Error | null>(null);
+   const [copied, setCopied] = useState(false);
+-  const [copyTimeout, setCopyTimeout] = useState<number | null>(null);
++  const copyTimeout = useRef<number | null>(null);
+ 
+-  const handleCopyResult = (value: boolean) => {
+-    window.clearTimeout(copyTimeout!);
+-    setCopyTimeout(window.setTimeout(() => setCopied(false), options.timeout));
+-    setCopied(value);
++  const clearCopyTimeout = () => {
++    if (copyTimeout.current !== null) {
++      window.clearTimeout(copyTimeout.current);
++      copyTimeout.current = null;
++    }
+   };
+ 
+   const copy = (value: string) => {
+-    if ("clipboard" in navigator) {
+-      navigator.clipboard
+-        .writeText(value)
+-        .then(() => handleCopyResult(true))
+-        .catch(() => {
+-          try {
+-            execCommandCopy(value);
+-            handleCopyResult(true);
+-          } catch (err) {
+-            setError(err instanceof Error ? err : new Error("Failed to copy"));
+-          }
+-        });
+-    } else {
++    // Clear stale success/error state and any pending reset timer from a
++    // previous attempt so the UI never shows outdated feedback.
++    clearCopyTimeout();
++    setCopied(false);
++    setError(null);
++
++    const handleSuccess = () => {
++      setCopied(true);
++      setError(null);
++      clearCopyTimeout();
++      copyTimeout.current = window.setTimeout(() => {
++        setCopied(false);
++        copyTimeout.current = null;
++      }, options.timeout);
++    };
++
++    const handleFailure = (err: Error) => {
++      clearCopyTimeout();
++      setCopied(false);
++      setError(err);
++      options.onError?.(err);
++    };
++
++    // Selection-based fallback. A browser refusal (execCommand returns
++    // false) is a real failure; an exception is cleaned up by the helper
++    // and reported here. Either way this runs exactly once per attempt.
++    const handleFallback = () => {
+       try {
+-        execCommandCopy(value);
+-        handleCopyResult(true);
++        if (execCommandCopy(value)) {
++          handleSuccess();
++        } else {
++          handleFailure(new Error("Copy command was rejected by the browser"));
++        }
+       } catch (err) {
+-        setError(err instanceof Error ? err : new Error("Failed to copy"));
++        handleFailure(err instanceof Error ? err : new Error("Failed to copy"));
+       }
++    };
++
++    if (
++      typeof navigator !== "undefined" &&
++      navigator.clipboard &&
++      typeof navigator.clipboard.writeText === "function"
++    ) {
++      try {
++        navigator.clipboard.writeText(value).then(handleSuccess, handleFallback);
++      } catch {
++        // Clipboard API failed synchronously: try the fallback.
++        handleFallback();
++      }
++    } else {
++      // Plain HTTP (no secure context) or missing Clipboard API.
++      handleFallback();
+     }
+   };
+ 
+   const reset = () => {
++    clearCopyTimeout();
+     setCopied(false);
+     setError(null);
+-    window.clearTimeout(copyTimeout!);
+   };
+ 
+   return { copy, reset, error, copied };
+-}
++}
+\ No newline at end of file
+diff --git a/packages/editor-ext/src/lib/utils.ts b/packages/editor-ext/src/lib/utils.ts
+index 4c0b798..83129cb 100644
+--- a/packages/editor-ext/src/lib/utils.ts
++++ b/packages/editor-ext/src/lib/utils.ts
+@@ -386,23 +386,54 @@ const alphabet = "abcdefghijklmnopqrstuvwxyz";
+ export const generateNodeId = customAlphabet(alphabet, 12);
+ 
+ export function copyToClipboard(text: string): void {
+-  if ("clipboard" in navigator) {
+-    navigator.clipboard.writeText(text).catch(() => {
+-      execCommandCopy(text);
+-    });
+-  } else {
++  // Fire-and-forget: never throw, even when no copy route is available.
++  try {
++    if (
++      typeof navigator !== "undefined" &&
++      navigator.clipboard &&
++      typeof navigator.clipboard.writeText === "function"
++    ) {
++      navigator.clipboard.writeText(text).catch(() => {
++        // Clipboard API rejected the write (e.g. permission denied):
++        // fall back to the selection-based copy.
++        try {
++          execCommandCopy(text);
++        } catch {
++          // Best-effort: nothing left to try.
++        }
++      });
++      return;
++    }
++  } catch {
++    // Clipboard API failed synchronously; fall through to the fallback.
++  }
++
++  // Plain HTTP (no secure context) or missing Clipboard API: use the
++  // selection-based fallback. Best-effort, so swallow any failure.
++  try {
+     execCommandCopy(text);
++  } catch {
++    // Best-effort: nothing left to try.
+   }
+ }
+ 
+-export function execCommandCopy(text: string): void {
++/**
++ * Selection-based copy fallback. Returns true only when the browser
++ * actually performed the copy; a refusal (execCommand returns false)
++ * is reported as false. The temporary textarea is always removed,
++ * even if an exception is thrown along the way.
++ */
++export function execCommandCopy(text: string): boolean {
+   const textarea = document.createElement("textarea");
+   textarea.value = text;
+   textarea.style.position = "fixed";
+   textarea.style.left = "-9999px";
+   textarea.style.top = "-9999px";
+   document.body.appendChild(textarea);
+-  textarea.select();
+-  document.execCommand("copy");
+-  document.body.removeChild(textarea);
++  try {
++    textarea.select();
++    return document.execCommand("copy") === true;
++  } finally {
++    document.body.removeChild(textarea);
++  }
+ }

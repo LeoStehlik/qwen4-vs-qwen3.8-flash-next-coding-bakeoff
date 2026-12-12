@@ -1,0 +1,131 @@
+{
+  "workload": "checks",
+  "agent": {
+    "model": "qwen4-35b-a3b-q8_0",
+    "exit": 124,
+    "timed_out": true,
+    "wall_seconds_including_cleanup": 3600.3,
+    "session_last_update_seconds": 3598.588,
+    "idle_outcome": "interrupted",
+    "assistant_rows": 151,
+    "recorded_generated_tokens": 240523,
+    "prompt_sha256_sent": "26d68fcfa8b8a636e7fa5467a7affccebfa8b0982dc0477202267fcc8234ac37"
+  },
+  "first_visible_event_utc": "2026-12-12T10:00:27.643000+00:00",
+  "last_visible_event_utc": "2026-12-12T11:00:17.272000+00:00",
+  "first_production_edit_seconds_from_first_event": 1039.9,
+  "first_passing_patch_seconds_from_first_event": null,
+  "sampling_interval_seconds": 8,
+  "snapshot_acceptance": [
+    [
+      "1.patch",
+      0,
+      15
+    ],
+    [
+      "2.patch",
+      0,
+      15
+    ],
+    [
+      "3.patch",
+      0,
+      15
+    ],
+    [
+      "4.patch",
+      0,
+      15
+    ],
+    [
+      "5.patch",
+      0,
+      15
+    ],
+    [
+      "6.patch",
+      0,
+      15
+    ],
+    [
+      "7.patch",
+      8,
+      15
+    ],
+    [
+      "8.patch",
+      8,
+      15
+    ],
+    [
+      "9.patch",
+      8,
+      15
+    ],
+    [
+      "10.patch",
+      8,
+      15
+    ],
+    [
+      "11.patch",
+      8,
+      15
+    ],
+    [
+      "12.patch",
+      13,
+      15
+    ],
+    [
+      "13.patch",
+      14,
+      15
+    ]
+  ],
+  "tools": {
+    "edit": 20,
+    "grep": 18,
+    "read": 40,
+    "shell": 73,
+    "write": 1
+  },
+  "acceptance": {
+    "passed": 14,
+    "total": 15,
+    "skipped": 0,
+    "failed": [
+      "test_reorder_rename_and_remove_comments"
+    ],
+    "errors": [],
+    "rc": 1
+  },
+  "regression": {
+    "passed": 179,
+    "total": 179,
+    "skipped": 0,
+    "failed": [],
+    "errors": [],
+    "rc": 0
+  },
+  "full": {
+    "passed": 1385,
+    "total": 1401,
+    "skipped": 16,
+    "failed": [],
+    "errors": [],
+    "rc": 0
+  },
+  "task_probe": {
+    "passed": 14,
+    "total": 15,
+    "skipped": 0,
+    "failed": [
+      "test_reorder_rename_and_remove_comments"
+    ],
+    "errors": [],
+    "rc": 1
+  },
+  "production_patch": "patches/qwen4-vulkan-q8/q8-schema.patch",
+  "production_patch_sha256": "672678935378d4a9989739481164c0e84e038cb7b71a039560a1a5bc07e71c2f"
+}

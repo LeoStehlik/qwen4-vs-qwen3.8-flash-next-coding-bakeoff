@@ -1,0 +1,18 @@
+{
+  "rc": 0,
+  "seconds": 384.1,
+  "passed": 12,
+  "failed": 1,
+  "types": false,
+  "prompt_sha256": "c40fe1667f80837d738299e3851b8f36ed21cb22a63e1e24eb525547f7b7fbe9",
+  "first_passing_sample_s": null,
+  "recorded_generated_tokens": 28018,
+  "assistant_rows": 22,
+  "session_last_update_seconds": 382.892,
+  "grade_exit": 1,
+  "snapshot_seconds": [
+    240.32,
+    248.34
+  ],
+  "production_patch_sha256": "c6cae343895df820d1d296570413d69ce951e22bd8316c02238d29b32baa39a9"
+}

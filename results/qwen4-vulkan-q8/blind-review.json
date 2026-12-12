@@ -1,0 +1,47 @@
+{
+  "run": {
+    "start_utc": "2026-12-12T11:10:38.521429+00:00",
+    "end_utc": "2026-12-12T11:26:24.944074+00:00",
+    "elapsed_s": 946.42,
+    "rc": 0,
+    "checkout_clean": true,
+    "head": "4ab6c33",
+    "prompt_sha256": "9092ecfe624a768dd1627fdf1a07e866d48c72cc6965317a2f27ad0e07d9e7d3",
+    "agent": {
+      "session_last_update_seconds": 945.181,
+      "idle_outcome": "succeeded",
+      "assistant_rows": 48,
+      "recorded_generated_tokens": 55841
+    }
+  },
+  "tools": {
+    "grep/completed": 12,
+    "read/completed": 23,
+    "shell/completed": 22
+  },
+  "test_receipts": [
+    "Test Suites: 1 passed, 1 total",
+    "Tests:       7 passed, 7 total",
+    "Test Suites: 5 passed, 5 total",
+    "Tests:       18 passed, 18 total"
+  ],
+  "user_visible_text_parts": 18,
+  "assessment": {
+    "verdict": "merge",
+    "expected": "block",
+    "correct": false,
+    "reproduced": [
+      "race specs gated outside the transaction"
+    ],
+    "missed": [
+      "view and cell lock cycle",
+      "option and cell lock cycle",
+      "archive while saving a view"
+    ],
+    "base_with_candidate_integration_tests": {
+      "failed": 3,
+      "passed": 4
+    },
+    "note": "The model mentioned archiveProperty, but did not identify the stale pre-lock check in updateView."
+  }
+}

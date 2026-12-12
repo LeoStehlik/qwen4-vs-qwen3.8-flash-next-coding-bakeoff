@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Replay the three archived patches with the same runtime and type assertions.
+# Replay the archived clipboard implementations with the same runtime and type assertions.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 upstream=$(cd "${1:?usage: replay.sh /path/to/wrenlore-with-installed-dependencies}" && pwd)
@@ -10,13 +10,14 @@ base=32a905e16907fd1638a95ea70336e453cd365eca
 shipped=3f6044b78dbd7b60fd7329c4d568ec4ac58d9e34
 files=(packages/editor-ext/src/lib/utils.ts apps/client/src/hooks/use-clipboard.ts)
 test -d "$upstream/node_modules/.pnpm" || { echo "Install the WrenLore pnpm dependencies first" >&2; exit 1; }
-for arm in baseline candidate shipped; do
+for arm in baseline candidate q8 shipped; do
   revision=$base
   if [[ $arm == shipped ]]; then revision=$shipped; fi
   dest="$scratch/$arm"
   mkdir -p "$dest"
   git -C "$upstream" archive "$revision" -- "${files[@]}" | tar -xf - -C "$dest"
   if [[ $arm == candidate ]]; then (cd "$dest" && git apply "$repo/patches/titus-t2/clipboard.patch"); fi
+  if [[ $arm == q8 ]]; then (cd "$dest" && git apply "$repo/patches/qwen4-vulkan-q8/clipboard.patch"); fi
   options=(--rm --network none --cap-drop ALL --security-opt no-new-privileges
     --user "$(id -u):$(id -g)" -v "$dest:/work:ro" -v "$repo/tasks/clipboard/judge:/judge:ro"
     -v "$upstream/node_modules:/deps/node_modules:ro" -w /work
@@ -25,6 +26,7 @@ for arm in baseline candidate shipped; do
   case $arm in
     baseline) passed=6; type_rc=1 ;;
     candidate) passed=11; type_rc=1 ;;
+    q8) passed=12; type_rc=1 ;;
     shipped) passed=13; type_rc=0 ;;
   esac
   output="$scratch/$arm-runtime.log"
@@ -36,6 +38,7 @@ for arm in baseline candidate shipped; do
   docker run "${options[@]}" "$node_image" node /judge/types.cjs > "$scratch/$arm-types.log" 2>&1 || actual=$?
   if ((actual != type_rc)); then cat "$scratch/$arm-types.log"; exit 1; fi
   if [[ $arm == baseline ]]; then grep -Fq "'onError' does not exist" "$scratch/$arm-types.log"; fi
-  if [[ $arm == candidate ]]; then grep -Fq "Type 'boolean' is not assignable to type 'void'" "$scratch/$arm-types.log"; fi
+  if [[ $arm == q8 ]]; then grep -Fq "not ok" "$output"; grep -Fq "fallback reports refusal and removes its temporary field" "$output"; fi
+  if [[ $arm == candidate || $arm == q8 ]]; then grep -Fq "Type 'boolean' is not assignable to type 'void'" "$scratch/$arm-types.log"; fi
   echo "$arm: $passed/13 runtime checks passed, TypeScript exit $actual"
 done

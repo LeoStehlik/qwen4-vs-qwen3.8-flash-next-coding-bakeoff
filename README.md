@@ -15,7 +15,13 @@ This experiment scores code that runs. Each model received the same two independ
 
 Each original suite also skipped 16 cases, matching its unmodified baseline. Tokens include reported reasoning output. Qwen4’s last generation was interrupted at the deadline, so its recorded usage is a lower bound. Loading weights and external grading are outside the reported coding times. [Machine-readable scorecard](results/scorecard.json) · [Run design and controls](docs/method.md)
 
-### What mattered in the patches
+### Qwen4 Q8_0 follow-up on patched llama.cpp and Vulkan
+
+**Flash-Next two-pass remains the coding pick.** Q8_0 took 23m08s to score 14/14 on bulk upserts. It used two 100-row writes, but a separate repeated-key check exposed a lost update. On schema changes Q8_0 improved from the patched Q4 run’s 6/15 to 14/15 at the hour limit. Extra time produced the same patch. The WrenLore clipboard task scored 12/13 and failed the type check. The blind reviewer found a test gap but still recommended merging a candidate with two deadlocks.
+
+[All four runs, controls and serving speeds](docs/qwen4-vulkan-q8.md) · [Grading records](results/qwen4-vulkan-q8) · [Production diffs](patches/qwen4-vulkan-q8) · [New ordering diagnostic](tasks/upsert/order_probe.py)
+
+### What mattered in the original patches
 
 **Bulk upserts.** Updating a row’s age could erase its name if another record in the batch supplied a different set of columns. Both patches preserve the omitted value and still write SQL `NULL` for explicitly supplied `None`. Flash-Next solved the ticket **2.35× faster** using about **one-fifth as many tokens**. Qwen4 groups *consecutive* records with the same supplied fields. In a separate 200-row probe with two groups of 100, Qwen4 executed **2 SQL statements × 100 rows each** and Flash-Next executed **200 × 1 row**. Both stored the right values. The probe counts statements, so it does not establish a 100× wall-clock improvement. [Batch probe](tasks/upsert/batch_probe.py) · [Qwen4 patch](patches/qwen4/upsert.patch) · [Flash-Next patch](patches/flash-next-2p/upsert.patch)
 

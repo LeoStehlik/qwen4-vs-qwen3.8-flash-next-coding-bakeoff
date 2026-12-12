@@ -1,0 +1,78 @@
+{
+  "workload": "upsert",
+  "agent": {
+    "model": "qwen4-35b-a3b-q8_0",
+    "exit": 0,
+    "timed_out": false,
+    "wall_seconds_including_cleanup": 1390.3,
+    "session_last_update_seconds": 1388.293,
+    "idle_outcome": "succeeded",
+    "assistant_rows": 45,
+    "recorded_generated_tokens": 93236,
+    "prompt_sha256_sent": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87"
+  },
+  "first_visible_event_utc": "2026-12-12T09:35:56.194000+00:00",
+  "last_visible_event_utc": "2026-12-12T09:58:56.770000+00:00",
+  "first_production_edit_seconds_from_first_event": 935.8,
+  "first_passing_patch_seconds_from_first_event": 967.8,
+  "sampling_interval_seconds": 8,
+  "snapshot_acceptance": [
+    [
+      "1.patch",
+      0,
+      14
+    ],
+    [
+      "2.patch",
+      0,
+      14
+    ],
+    [
+      "3.patch",
+      14,
+      14
+    ]
+  ],
+  "tools": {
+    "edit": 5,
+    "grep": 3,
+    "read": 7,
+    "shell": 32
+  },
+  "acceptance": {
+    "passed": 14,
+    "total": 14,
+    "skipped": 0,
+    "failed": [],
+    "errors": [],
+    "rc": 0
+  },
+  "regression": {
+    "passed": 157,
+    "total": 157,
+    "skipped": 0,
+    "failed": [],
+    "errors": [],
+    "rc": 0
+  },
+  "full": {
+    "passed": 1519,
+    "total": 1535,
+    "skipped": 16,
+    "failed": [],
+    "errors": [],
+    "rc": 0
+  },
+  "task_probe": {
+    "rows": 200,
+    "writes": 2,
+    "statement_sizes": [
+      {
+        "rows_per_statement": 100,
+        "statements": 2
+      }
+    ]
+  },
+  "production_patch": "patches/qwen4-vulkan-q8/q8-upsert.patch",
+  "production_patch_sha256": "26405d4b79572081789fb1b0c49a40624e0d363f63d3d9c662b2c00090577545"
+}

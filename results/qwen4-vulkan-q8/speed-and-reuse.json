@@ -1,0 +1,112 @@
+{
+  "q4-probe-off": [
+    {
+      "run": 1,
+      "tokens": 260,
+      "decode_tps": 54.56,
+      "draft_accepted": 0,
+      "draft_proposed": 0
+    },
+    {
+      "run": 2,
+      "tokens": 260,
+      "decode_tps": 54.49,
+      "draft_accepted": 0,
+      "draft_proposed": 0
+    },
+    {
+      "run": 3,
+      "tokens": 269,
+      "decode_tps": 54.62,
+      "draft_accepted": 0,
+      "draft_proposed": 0
+    }
+  ],
+  "q4-probe-3": [
+    {
+      "run": 1,
+      "tokens": 260,
+      "decode_tps": 92.58,
+      "draft_accepted": 165,
+      "draft_proposed": 282
+    },
+    {
+      "run": 2,
+      "tokens": 260,
+      "decode_tps": 92.6,
+      "draft_accepted": 165,
+      "draft_proposed": 282
+    },
+    {
+      "run": 3,
+      "tokens": 260,
+      "decode_tps": 91.91,
+      "draft_accepted": 165,
+      "draft_proposed": 282
+    }
+  ],
+  "q4-smoke": {
+    "model": "qwen4-35b-a3b-ud-q4_k_xl",
+    "tool_valid": true,
+    "replay_0": {
+      "cache_n": 0,
+      "prompt_n": 13296,
+      "prompt_ms": 10918.148,
+      "prompt_per_second": 1217.7889510198981,
+      "predicted_n": 8,
+      "predicted_ms": 167.398,
+      "predicted_per_second": 41.8165091578155,
+      "draft_n": 6,
+      "draft_n_accepted": 4,
+      "wall_s": 11.855,
+      "tokens_cached": 13303
+    },
+    "replay_1": {
+      "cache_n": 13292,
+      "prompt_n": 4,
+      "prompt_ms": 184.869,
+      "prompt_per_second": 21.63694291633535,
+      "predicted_n": 8,
+      "predicted_ms": 100.386,
+      "predicted_per_second": 69.7308389616082,
+      "draft_n": 6,
+      "draft_n_accepted": 4,
+      "wall_s": 0.776,
+      "tokens_cached": 13303
+    },
+    "unauth_/v1/models": 401,
+    "unauth_/v1/chat/completions": 401
+  },
+  "q8-accepted": {
+    "model": "qwen4-35b-a3b-q8_0",
+    "tool_valid": true,
+    "replay_0": {
+      "cache_n": 0,
+      "prompt_n": 13296,
+      "prompt_ms": 10428.211,
+      "prompt_per_second": 1275.0029703081384,
+      "predicted_n": 8,
+      "predicted_ms": 224.082,
+      "predicted_per_second": 31.23856445408377,
+      "draft_n": 8,
+      "draft_n_accepted": 4,
+      "wall_s": 11.136,
+      "tokens_cached": 13303
+    },
+    "replay_1": {
+      "cache_n": 13292,
+      "prompt_n": 4,
+      "prompt_ms": 260.715,
+      "prompt_per_second": 15.342423719387071,
+      "predicted_n": 8,
+      "predicted_ms": 115.856,
+      "predicted_per_second": 60.41983151498412,
+      "draft_n": 8,
+      "draft_n_accepted": 4,
+      "wall_s": 0.642,
+      "tokens_cached": 13303
+    },
+    "unauth_/v1/models": 401,
+    "unauth_/v1/chat/completions": 401
+  }
+}
