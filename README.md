@@ -21,6 +21,10 @@ Each original suite also skipped 16 cases, matching its unmodified baseline. Tok
 
 [All four runs, controls and serving speeds](docs/qwen4-vulkan-q8.md) · [Grading records](results/qwen4-vulkan-q8) · [Production diffs](patches/qwen4-vulkan-q8) · [New ordering diagnostic](tasks/upsert/order_probe.py)
 
+### SQLite bulk upserts with BF16 per-layer embeddings
+
+Qwen4 Q8_0 with BF16 PLE handed off in **13m54s** using **55,428 generated tokens**, down from 23m08s and 93,236. Both passed 14/14 and wrote 200 rows in two SQL statements. The BF16 candidate lost the last update even with identical integer keys. Flash-Next finished in 10m39s and preserved order. [Results and update traces](docs/qwen4-ple-upsert.md) · [Paired timings](results/qwen4-vulkan-q8/upsert-bf16-ple.json) · [Production diff](patches/qwen4-vulkan-q8/upsert-bf16-ple.patch)
+
 ### Q8 versus BF16 per-layer embeddings in a blind review
 
 **The Q8 reviewer proposed a concurrency test. The BF16 reviewer ran it.** Both used a Q8_0 backbone and established one of four findings. The BF16 PLE run took 36m17s versus 15m46s. Generation accounted for 90% of the additional time despite similar throughput. [Experiments and time breakdown](docs/qwen4-ple-review.md) · [115 matched model calls](results/qwen4-vulkan-q8/ple-review.json)

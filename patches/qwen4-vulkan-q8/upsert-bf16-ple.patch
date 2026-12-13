@@ -1,0 +1,223 @@
+diff --git a/sqlite_utils/db.py b/sqlite_utils/db.py
+index 0a3d7c5..0cb98e9 100644
+--- a/sqlite_utils/db.py
++++ b/sqlite_utils/db.py
+@@ -4350,6 +4350,23 @@ class Table(Queryable):
+ 
+         extracts = resolve_extracts(extracts)
+ 
++        if upsert and not list_mode:
++            # Dict-mode upserts need per-record column sets: each record must
++            # only update the fields it actually supplied, so records are
++            # grouped by the set of columns they provide and each group gets
++            # its own statement. See _build_upsert_queries_and_params().
++            return self._build_upsert_queries_and_params(
++                chunk,
++                all_columns,
++                hash_id,
++                hash_id_columns,
++                pk,
++                not_null,
++                conversions,
++                extracts,
++                num_records_processed,
++            )
++
+         # Build a row-list ready for executemany-style flattening
+         values = []
+ 
+@@ -4515,6 +4532,194 @@ class Table(Queryable):
+                     self.last_pk = pk_values
+         return queries_and_params
+ 
++    def _build_upsert_queries_and_params(
++        self,
++        chunk: list[dict[str, Any]],
++        all_columns: list[str],
++        hash_id: str | None,
++        hash_id_columns: Iterable[str] | None,
++        pk: PrimaryKey,
++        not_null: Iterable[str] | None,
++        conversions: dict[str, str],
++        extracts: dict[str, str],
++        num_records_processed: int,
++    ) -> list[tuple[str, list[Any]]]:
++        """
++        Build the ``(sql, parameters)`` queries for a chunk of dict-mode
++        upsert records.
++
++        Each record may supply a different subset of the columns, and must
++        only update the fields it actually supplied:
++
++        - On conflict, only the columns the record supplied are updated, so
++          omitted columns keep their existing values. An explicit ``None``
++          value is still written as SQL NULL.
++        - For new rows, omitted columns are left out of the INSERT entirely,
++          so SQLite applies the column's usual DEFAULT (or NULL).
++
++        Records are grouped by the set of columns they provide, so a
++        homogeneous batch still produces a single bulk statement per group.
++        Groups are emitted in first-appearance order and each group only
++        touches its own columns, so the result matches applying the records
++        one at a time in input order - including repeated primary keys, both
++        within a chunk and across chunk boundaries.
++        """
++        pk_cols = [pk] if isinstance(pk, str) else list(pk)
++        # The records may use different casing for the pk columns than pk=
++        pk_cols = [resolve_casing(c, all_columns) for c in pk_cols]
++        # Every record must provide a value for every primary key column - a
++        # NULL primary key never matches ON CONFLICT, so the record would be
++        # inserted as a brand new row instead of upserted
++        missing_pk_cols = [c for c in pk_cols if c not in all_columns]
++        if missing_pk_cols:
++            raise PrimaryKeyRequired(
++                "upsert() requires a value for the primary key column{}: {}".format(
++                    "s" if len(missing_pk_cols) > 1 else "",
++                    ", ".join(missing_pk_cols),
++                )
++            )
++        # Validate every record before building any queries, so a record
++        # without a usable primary key cannot leave earlier records in the
++        # chunk half-applied
++        for record in chunk:
++            for c in pk_cols:
++                if c == hash_id:
++                    # The hash_id value is computed, so it is never missing
++                    continue
++                if c not in record or record[c] is None:
++                    raise PrimaryKeyRequired(
++                        "upsert() requires a value for the primary key column{}: {}".format(
++                            "s" if len(pk_cols) > 1 else "",
++                            ", ".join(pk_cols),
++                        )
++                    )
++
++        # Group records by the set of columns they provide. The hash_id
++        # column is always available because its value is computed.
++        groups: dict[frozenset[str], list[dict[str, Any]]] = {}
++        for record in chunk:
++            provided = frozenset(record.keys())
++            if hash_id:
++                provided = provided | {hash_id}
++            groups.setdefault(provided, []).append(record)
++
++        native = self.db.supports_on_conflict and not self.db.use_old_upsert
++        if not native:
++            self.last_pk = None
++        queries_and_params: list[tuple[str, list[Any]]] = []
++
++        for provided, group_records in groups.items():
++            # Columns for this group, in all_columns order
++            group_columns = [c for c in all_columns if c in provided]
++            group_values = []
++            for record in group_records:
++                record_values = []
++                for key in group_columns:
++                    value = jsonify_if_needed(
++                        record.get(
++                            key,
++                            (
++                                hash_record(record, hash_id_columns)
++                                if key == hash_id
++                                else None
++                            ),
++                        )
++                    )
++                    if key in extracts and value is not None:
++                        extract_table = extracts[key]
++                        value = self.db.table(extract_table).lookup({"value": value})
++                    record_values.append(value)
++                group_values.append(record_values)
++
++            columns_sql = ", ".join(quote_identifier(c) for c in group_columns)
++            placeholder_expr = ", ".join(
++                conversions.get(c, "?") for c in group_columns
++            )
++            row_placeholders_sql = ", ".join(
++                f"({placeholder_expr})" for _ in group_values
++            )
++            flat_params = list(itertools.chain.from_iterable(group_values))
++            group_non_pk_cols = [c for c in group_columns if c not in pk_cols]
++            conflict_sql = ", ".join(quote_identifier(c) for c in pk_cols)
++
++            if native:
++                if group_non_pk_cols:
++                    # DO UPDATE - only the columns this group supplied, so
++                    # omitted columns keep their existing values
++                    assignments = [
++                        f"{quote_identifier(c)} = excluded.{quote_identifier(c)}"
++                        for c in group_non_pk_cols
++                    ]
++                    do_clause = "DO UPDATE SET " + ", ".join(assignments)
++                else:
++                    # All columns are in the PK - nothing to update.
++                    do_clause = "DO NOTHING"
++
++                queries_and_params.append(
++                    (
++                        f"INSERT INTO {quote_identifier(self.name)} "
++                        f"({columns_sql}) VALUES {row_placeholders_sql} "
++                        f"ON CONFLICT({conflict_sql}) {do_clause}",
++                        flat_params,
++                    )
++                )
++            else:
++                # Compatibility UPSERT for SQLite < 3.24.0
++                # (INSERT OR IGNORE + second UPDATE stage)
++                for record_values in group_values:
++                    record = dict(zip(group_columns, record_values))
++                    placeholders = list(pk_cols)
++                    # Need to populate not-null columns too, or INSERT OR IGNORE ignores
++                    # them since it ignores the resulting integrity errors
++                    if not_null:
++                        placeholders.extend(not_null)
++                    sql = (
++                        "INSERT OR IGNORE INTO {table}({cols}) VALUES({placeholders});".format(
++                            table=quote_identifier(self.name),
++                            cols=", ".join(
++                                [quote_identifier(p) for p in placeholders]
++                            ),
++                            placeholders=", ".join(["?" for p in placeholders]),
++                        )
++                    )
++                    queries_and_params.append(
++                        (
++                            sql,
++                            [record[col] for col in pk_cols]
++                            + ["" for _ in (not_null or [])],
++                        )
++                    )
++                    # UPDATE only the columns this record supplied
++                    set_cols = [c for c in group_columns if c not in pk_cols]
++                    if set_cols:
++                        sql2 = "UPDATE {} SET {pairs} WHERE {wheres}".format(
++                            quote_identifier(self.name),
++                            pairs=", ".join(
++                                "{} = {}".format(
++                                    quote_identifier(col), conversions.get(col, "?")
++                                )
++                                for col in set_cols
++                            ),
++                            wheres=" AND ".join(
++                                f"{quote_identifier(pk_col)} = ?" for pk_col in pk_cols
++                            ),
++                        )
++                        queries_and_params.append(
++                            (
++                                sql2,
++                                [record[col] for col in set_cols]
++                                + [record[pk_col] for pk_col in pk_cols],
++                            )
++                        )
++                    # We can populate .last_pk right here
++                    if num_records_processed == 1:
++                        pk_values = tuple(record[pk_col] for pk_col in pk_cols)
++                        if len(pk_values) == 1:
++                            self.last_pk = pk_values[0]
++                        else:
++                            self.last_pk = pk_values
++        return queries_and_params
++
+     def insert_chunk(
+         self,
+         alter,

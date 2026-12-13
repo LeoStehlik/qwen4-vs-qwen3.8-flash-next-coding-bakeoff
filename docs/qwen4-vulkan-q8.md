@@ -25,6 +25,8 @@ The [Q8 patch](../patches/qwen4-vulkan-q8/q8-upsert.patch) passed **14/14 hidden
 
 The [batch probe](../tasks/upsert/batch_probe.py) verifies the rows and counts actual SQL statements. It gives the model two consecutive groups of 100 distinct keys. Both Qwen4 implementations batched efficiently. It says nothing about write order for repeated keys or the elapsed time saved by batching.
 
+The [BF16 PLE follow-up](qwen4-ple-upsert.md) reduced handoff time to 13m54s. Its patch grouped records across an intervening write and lost the final value on both ordering probes.
+
 ### A failure the 14 checks missed
 
 I added a separate [order probe](../tasks/upsert/order_probe.py) after seeing Q8 merge duplicate records before it groups them. This is a post-hoc diagnostic and leaves all frozen scores intact. Start with an integer primary key and a row where both values are zero. Apply these records in order in one batch.

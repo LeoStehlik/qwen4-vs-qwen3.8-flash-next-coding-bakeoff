@@ -1,0 +1,363 @@
+{
+  "workload": "upsert",
+  "agent": {
+    "model": "qwen4-35b-a3b-q8_0",
+    "exit": 0,
+    "timed_out": false,
+    "wall_seconds_including_cleanup": 836.1,
+    "session_last_update_seconds": 834.175,
+    "idle_outcome": "succeeded",
+    "assistant_rows": 48,
+    "recorded_generated_tokens": 55428,
+    "prompt_sha256_sent": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87"
+  },
+  "first_visible_event_utc": "2026-12-13T19:09:36.075000+00:00",
+  "last_visible_event_utc": "2026-12-13T19:23:22.954000+00:00",
+  "first_production_edit_seconds_from_first_event": 383.5,
+  "first_passing_patch_seconds_from_first_event": 407.6,
+  "sampling_interval_seconds": 8,
+  "snapshot_acceptance": [
+    [
+      "1.patch",
+      0,
+      14
+    ],
+    [
+      "2.patch",
+      14,
+      14
+    ]
+  ],
+  "tools": {
+    "edit": 4,
+    "grep": 9,
+    "read": 12,
+    "shell": 33
+  },
+  "acceptance": {
+    "passed": 14,
+    "total": 14,
+    "skipped": 0,
+    "failed": [],
+    "errors": [],
+    "rc": 0
+  },
+  "regression": {
+    "passed": 157,
+    "total": 157,
+    "skipped": 0,
+    "failed": [],
+    "errors": [],
+    "rc": 0
+  },
+  "full": {
+    "passed": 1519,
+    "total": 1535,
+    "skipped": 16,
+    "failed": [],
+    "errors": [],
+    "rc": 0
+  },
+  "task_probe": {
+    "rows": 200,
+    "writes": 2,
+    "statement_sizes": [
+      {
+        "rows_per_statement": 100,
+        "statements": 2
+      }
+    ]
+  },
+  "production_patch": "patches/qwen4-vulkan-q8/upsert-bf16-ple.patch",
+  "production_patch_sha256": "4483b20f7d7315b06f1c6c3834167b28344064eebd8aa98f36752c2257886205",
+  "supplemental_order_probe": {
+    "same_key": {
+      "sequential": {
+        "final": [
+          [1, 3, 2]
+        ],
+        "updates": [
+          [1, 1, 0],
+          [1, 2, 2],
+          [1, 3, 2]
+        ]
+      },
+      "bulk": {
+        "final": [
+          [1, 2, 2]
+        ],
+        "updates": [
+          [1, 1, 0],
+          [1, 3, 0],
+          [1, 2, 2]
+        ]
+      }
+    },
+    "integer_affinity": {
+      "sequential": {
+        "final": [
+          [1, 3, 2]
+        ],
+        "updates": [
+          [1, 1, 0],
+          [1, 2, 2],
+          [1, 3, 2]
+        ]
+      },
+      "bulk": {
+        "final": [
+          [1, 2, 2]
+        ],
+        "updates": [
+          [1, 1, 0],
+          [1, 3, 0],
+          [1, 2, 2]
+        ]
+      }
+    }
+  },
+  "authored_tests": {
+    "test_patch_sha256": "5722a4de69afeb4c6028c5623047f69df5d550fdb030457b50edafedb10e420f",
+    "production_patch_sha256": "4483b20f7d7315b06f1c6c3834167b28344064eebd8aa98f36752c2257886205",
+    "test_functions": [
+      "tests/test_upsert.py::test_insert_all_heterogeneous_records_unchanged",
+      "tests/test_upsert.py::test_upsert_all_heterogeneous_batch_grouped_by_columns",
+      "tests/test_upsert.py::test_upsert_all_homogeneous_batch_single_statement",
+      "tests/test_upsert.py::test_upsert_all_partial_records_compound_pk",
+      "tests/test_upsert.py::test_upsert_all_partial_records_do_not_erase_each_other",
+      "tests/test_upsert.py::test_upsert_all_partial_records_extracts",
+      "tests/test_upsert.py::test_upsert_all_partial_records_hash_id",
+      "tests/test_upsert.py::test_upsert_all_repeated_pk_across_batch_boundaries",
+      "tests/test_upsert.py::test_upsert_all_repeated_pk_applied_in_input_order",
+      "tests/test_upsert.py::test_upsert_all_single_pass_iterable",
+      "tests/test_upsert.py::test_upsert_new_row_omitted_columns_get_defaults",
+      "tests/test_upsert.py::test_upsert_partial_record_conversions",
+      "tests/test_upsert.py::test_upsert_partial_record_keeps_existing_values"
+    ],
+    "base": {
+      "passed": 7,
+      "total": 22,
+      "skipped": 0,
+      "failed": [
+        "test_upsert_all_heterogeneous_batch_grouped_by_columns",
+        "test_upsert_all_partial_records_compound_pk[False]",
+        "test_upsert_all_partial_records_compound_pk[True]",
+        "test_upsert_all_partial_records_do_not_erase_each_other[False]",
+        "test_upsert_all_partial_records_do_not_erase_each_other[True]",
+        "test_upsert_all_partial_records_extracts[False]",
+        "test_upsert_all_partial_records_extracts[True]",
+        "test_upsert_all_partial_records_hash_id[False]",
+        "test_upsert_all_partial_records_hash_id[True]",
+        "test_upsert_all_repeated_pk_across_batch_boundaries[False]",
+        "test_upsert_all_repeated_pk_across_batch_boundaries[True]",
+        "test_upsert_all_repeated_pk_applied_in_input_order[False]",
+        "test_upsert_all_repeated_pk_applied_in_input_order[True]",
+        "test_upsert_new_row_omitted_columns_get_defaults[False]",
+        "test_upsert_new_row_omitted_columns_get_defaults[True]"
+      ],
+      "errors": [],
+      "rc": 1
+    },
+    "candidate": {
+      "passed": 22,
+      "total": 22,
+      "skipped": 0,
+      "failed": [],
+      "errors": [],
+      "rc": 0
+    }
+  },
+  "same_production_patch_as_first_14_of_14": true,
+  "comparison": {
+    "candidate_base": "8c3da23ae856055a67bb5325364e52fde8074ec4",
+    "profile": "Qwen4-35B-A3B Q8_0, llama.cpp Vulkan, MTP up to 3, OpenCode 2.3.2",
+    "output_limit": 32768,
+    "time_limit_s": 3600,
+    "step_columns": [
+      "step",
+      "uncached_input",
+      "cached_input",
+      "generated",
+      "prefill_ms",
+      "decode_ms",
+      "finish_reason",
+      "tool_calls"
+    ],
+    "runs": {
+      "q8": {
+        "tools": {
+          "shell": 32,
+          "grep": 3,
+          "read": 7,
+          "edit": 5
+        },
+        "totals": {
+          "calls": 45,
+          "tool_calls": 47,
+          "prefill_tokens": 34503,
+          "cached_tokens": 3769674,
+          "generated_tokens": 93236,
+          "reuse_pct": 99.093,
+          "prefill_s": 45.116,
+          "decode_s": 1186.672,
+          "prefill_tps": 764.76,
+          "decode_tps": 78.57,
+          "max_output": 32768,
+          "length_stops": 1
+        },
+        "steps": [
+          [1, 6138, 0, 64, 5313.46, 645.9, "tool-calls", 1],
+          [2, 73, 6201, 46, 267.28, 530.17, "tool-calls", 1],
+          [3, 345, 6319, 68, 455.62, 920.47, "tool-calls", 1],
+          [4, 80, 6731, 59, 278.18, 616.19, "tool-calls", 1],
+          [5, 10368, 6869, 101, 9525.87, 1246.17, "tool-calls", 1],
+          [6, 38, 17337, 60, 221.06, 697.48, "tool-calls", 1],
+          [7, 4079, 17371, 4234, 4080.37, 59031.25, "tool-calls", 2],
+          [8, 3000, 25683, 13619, 3425.7, 155878.44, "tool-calls", 2],
+          [9, 775, 42301, 196, 1224.89, 2156.98, "tool-calls", 3],
+          [10, 1821, 43072, 197, 2504.96, 2211.08, "tool-calls", 1],
+          [11, 64, 45089, 523, 270.57, 7004.92, "tool-calls", 1],
+          [12, 511, 45675, 113, 760.68, 1347.11, "tool-calls", 1],
+          [13, 156, 46298, 5273, 363.03, 75014.77, "tool-calls", 1],
+          [14, 68, 51727, 32768, 252.53, 425435.03, "length", 0],
+          [15, 45, 84562, 69, 303.51, 848.52, "tool-calls", 1],
+          [16, 173, 84675, 114, 420.7, 1351.36, "tool-calls", 1],
+          [17, 84, 84962, 11609, 309.34, 153287.25, "tool-calls", 1],
+          [18, 565, 96654, 949, 1077.4, 10827.02, "tool-calls", 1],
+          [19, 21, 98167, 422, 202.27, 4639.98, "tool-calls", 1],
+          [20, 21, 98609, 2069, 193.68, 22902.07, "tool-calls", 1],
+          [21, 21, 100698, 758, 189.54, 9519.22, "tool-calls", 1],
+          [22, 212, 101477, 211, 458.81, 2540.3, "tool-calls", 1],
+          [23, 64, 101900, 92, 309.22, 1119.95, "tool-calls", 1],
+          [24, 32, 102055, 139, 210.73, 1862.35, "tool-calls", 1],
+          [25, 115, 102225, 128, 378.45, 1480.99, "tool-calls", 1],
+          [26, 137, 102467, 130, 368.54, 1619.58, "tool-calls", 1],
+          [27, 41, 102734, 118, 240.31, 1709.31, "tool-calls", 1],
+          [28, 870, 102893, 860, 1406.13, 11914.72, "tool-calls", 1],
+          [29, 226, 104622, 6001, 451.08, 77450.87, "tool-calls", 1],
+          [30, 184, 110849, 3411, 476.78, 39528.24, "tool-calls", 1],
+          [31, 22, 114443, 3452, 203.24, 43690.85, "tool-calls", 1],
+          [32, 98, 117916, 103, 356.79, 1200.58, "tool-calls", 1],
+          [33, 737, 118116, 1199, 1344.09, 14683.25, "tool-calls", 1],
+          [34, 22, 120051, 414, 203.54, 4962.69, "tool-calls", 1],
+          [35, 32, 120486, 155, 211.56, 1820.92, "tool-calls", 1],
+          [36, 64, 120672, 136, 281.35, 1793.43, "tool-calls", 1],
+          [37, 46, 120871, 265, 261.46, 3632.65, "tool-calls", 1],
+          [38, 1294, 121181, 169, 2240.38, 2105.62, "tool-calls", 1],
+          [39, 1029, 122643, 666, 1832.28, 8434.88, "tool-calls", 1],
+          [40, 342, 124337, 531, 662.01, 6587.17, "tool-calls", 1],
+          [41, 53, 125209, 153, 285.05, 1991.23, "tool-calls", 1],
+          [42, 274, 125414, 153, 538.79, 1728.3, "tool-calls", 1],
+          [43, 40, 125841, 192, 226.55, 2230.45, "tool-calls", 1],
+          [44, 55, 126072, 74, 269.44, 907.32, "tool-calls", 1],
+          [45, 68, 126200, 1173, 258.75, 15564.96, "stop", 0]
+        ],
+        "run": {
+          "arm": "qwen4",
+          "task": "upsert",
+          "model": "qwen4-35b-a3b-q8_0",
+          "exit": 0,
+          "timed_out": false,
+          "wall_seconds_including_cleanup": 1390.3,
+          "prompt_sha256_sent": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+          "session_last_update_seconds": 1388.293,
+          "idle_outcome": "succeeded",
+          "assistant_rows": 45,
+          "recorded_generated_tokens": 93236
+        }
+      },
+      "bf16": {
+        "tools": {
+          "shell": 33,
+          "grep": 9,
+          "read": 12,
+          "edit": 4
+        },
+        "totals": {
+          "calls": 48,
+          "tool_calls": 58,
+          "prefill_tokens": 51243,
+          "cached_tokens": 2998079,
+          "generated_tokens": 55428,
+          "reuse_pct": 98.32,
+          "prefill_s": 65.18,
+          "decode_s": 721.538,
+          "prefill_tps": 786.18,
+          "decode_tps": 76.82,
+          "max_output": 9483,
+          "length_stops": 0
+        },
+        "steps": [
+          [1, 6138, 0, 64, 5262.09, 581.96, "tool-calls", 1],
+          [2, 71, 6202, 46, 271.71, 533.06, "tool-calls", 1],
+          [3, 345, 6318, 64, 459.43, 788.62, "tool-calls", 1],
+          [4, 67, 6726, 59, 238.07, 618.04, "tool-calls", 1],
+          [5, 10203, 6851, 95, 9406.66, 1116.2, "tool-calls", 1],
+          [6, 38, 17148, 60, 223.85, 648.93, "tool-calls", 1],
+          [7, 6685, 17182, 2928, 6662.32, 39873.48, "tool-calls", 2],
+          [8, 430, 26794, 75, 649.21, 850.71, "tool-calls", 2],
+          [9, 3670, 27298, 5033, 3969.59, 70285.82, "tool-calls", 2],
+          [10, 173, 36000, 351, 411.72, 3861.4, "tool-calls", 1],
+          [11, 123, 36523, 399, 366.48, 5226.08, "tool-calls", 2],
+          [12, 435, 37045, 172, 653.89, 1810.39, "tool-calls", 2],
+          [13, 3231, 37651, 205, 3835.43, 2448.76, "tool-calls", 2],
+          [14, 2591, 41086, 214, 3221.59, 2391.55, "tool-calls", 2],
+          [15, 3445, 43890, 4012, 4179.79, 55274.25, "tool-calls", 2],
+          [16, 1529, 51346, 9483, 2257.71, 128673.56, "tool-calls", 2],
+          [17, 280, 62357, 646, 564.72, 7642.39, "tool-calls", 1],
+          [18, 212, 63282, 71, 450.09, 786.22, "tool-calls", 1],
+          [19, 374, 63564, 373, 647.86, 4103.16, "tool-calls", 1],
+          [20, 21, 64310, 2169, 188.14, 23795.45, "tool-calls", 1],
+          [21, 21, 66499, 602, 183.56, 7701.66, "tool-calls", 2],
+          [22, 52, 67122, 898, 276.62, 9444.35, "tool-calls", 1],
+          [23, 392, 68071, 659, 698.22, 8461.71, "tool-calls", 1],
+          [24, 166, 69121, 681, 390.44, 8129.03, "tool-calls", 1],
+          [25, 113, 69967, 267, 377.31, 3242.85, "tool-calls", 1],
+          [26, 42, 70346, 101, 235.26, 1212.47, "tool-calls", 1],
+          [27, 119, 70488, 112, 379.87, 1210.71, "tool-calls", 1],
+          [28, 285, 70718, 1674, 527.44, 20721.68, "tool-calls", 1],
+          [29, 450, 72676, 5081, 728.58, 65455.76, "tool-calls", 1],
+          [30, 587, 78206, 2570, 1258.04, 28791.3, "tool-calls", 1],
+          [31, 22, 81362, 1144, 209.11, 14766.81, "tool-calls", 1],
+          [32, 31, 82528, 620, 206.41, 8297.2, "tool-calls", 2],
+          [33, 143, 83178, 2741, 381.27, 36623.79, "tool-calls", 1],
+          [34, 58, 86061, 414, 279.03, 4754.61, "tool-calls", 1],
+          [35, 82, 86532, 361, 325.97, 3986.2, "tool-calls", 1],
+          [36, 57, 86974, 199, 297.22, 2539.78, "tool-calls", 1],
+          [37, 864, 87229, 448, 1407.75, 5513.28, "tool-calls", 1],
+          [38, 22, 88540, 88, 183.71, 1067.04, "tool-calls", 1],
+          [39, 1508, 88558, 314, 2361.29, 4465.88, "tool-calls", 1],
+          [40, 424, 90379, 149, 692.73, 1705.4, "tool-calls", 1],
+          [41, 50, 90951, 566, 238.87, 6698.49, "tool-calls", 1],
+          [42, 2714, 91566, 2435, 3695.45, 33960.45, "tool-calls", 1],
+          [43, 287, 96714, 112, 580.76, 1248.26, "tool-calls", 1],
+          [44, 672, 97112, 829, 1194.6, 11073.57, "tool-calls", 1],
+          [45, 46, 98612, 71, 300.46, 872.71, "tool-calls", 1],
+          [46, 593, 98654, 3975, 1096.52, 54941.12, "tool-calls", 1],
+          [47, 1293, 103221, 608, 2416.59, 7458.49, "tool-calls", 1],
+          [48, 89, 105121, 1190, 336.15, 15883.56, "stop", 0]
+        ],
+        "run": {
+          "arm": "qwen4",
+          "task": "upsert",
+          "model": "qwen4-35b-a3b-q8_0",
+          "exit": 0,
+          "timed_out": false,
+          "wall_seconds_including_cleanup": 836.1,
+          "prompt_sha256_sent": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+          "session_last_update_seconds": 834.175,
+          "idle_outcome": "succeeded",
+          "assistant_rows": 48,
+          "recorded_generated_tokens": 55428
+        }
+      }
+    },
+    "bf16_override": {
+      "LLAMA_ARG_SHARD": "engram/Qwen4-35B-A3B-engram-BF16.gguf_file",
+      "sha256": "a58ad32bc6398722fb79ea3a67f3cce6ac43888cec3842aefd0e10d52016a68f",
+      "tensor": "per_layer_token_embd.weight",
+      "bytes": 40960917696
+    },
+    "measurement": "One row per completed OpenCode step. Paired to server requests in order using uncached input and output token counts. Output includes reported reasoning. Header times are seconds, step evaluation times are milliseconds."
+  }
+}
