@@ -8,7 +8,9 @@ For a replay, use a WrenLore Git checkout that contains both revisions and has i
 tasks/clipboard/replay.sh /path/to/wrenlore
 ```
 
-The expected runtime scores are 6/13 before the fix, 11/13 for the Strata + Titus candidate, 12/13 for Q8_0 on Vulkan, and 13/13 for the shipped change. Only the shipped version passes the TypeScript probe. The public test alone passed on the Strata + Titus candidate. [Candidate patch](../../patches/titus-t2/clipboard.patch) · [Recorded results](../../results/titus-t2/clipboard.json)
+The expected runtime scores are 6/13 before the fix, 11/13 for the Strata + Titus candidate, 12/13 for each Q8_0 Vulkan variant (Q8 PLE and BF16 PLE), and 13/13 for the shipped change. Only the shipped version passes the TypeScript probe. The public test alone passed on the Strata + Titus candidate. [Candidate patch](../../patches/titus-t2/clipboard.patch) · [Recorded results](../../results/titus-t2/clipboard.json)
 
 
 The [Q8_0 candidate](../../patches/qwen4-vulkan-q8/clipboard.patch) changes the shared helper from a void function that should signal refusal by throwing into a boolean function. The React hook handles that return value, but callers relying on the original contract can silently miss a failed copy. [Q8_0 results](../../results/qwen4-vulkan-q8/clipboard.json)
+
+The [BF16 PLE patch](../../patches/qwen4-vulkan-q8/clipboard-bf16-ple.patch) repeats the same contract change. The replay verifies the specific browser refusal failure and the boolean-to-void diagnostic in both Vulkan variants. [Paired results](../../docs/qwen4-ple-clipboard.md) · [Machine-readable evidence](../../results/qwen4-vulkan-q8/clipboard-ple.json)

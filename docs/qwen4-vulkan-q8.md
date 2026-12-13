@@ -86,6 +86,8 @@ The [candidate](../patches/qwen4-vulkan-q8/clipboard.patch) reached handoff in *
 
 Neither sampled Q8 implementation passed both checks. No matched Flash-Next clipboard run was used. [Q8 run](../results/qwen4-vulkan-q8/clipboard.json) · [Replay instructions](../tasks/clipboard/README.md)
 
+The [BF16 PLE clipboard follow-up](qwen4-ple-clipboard.md) reproduced the same two failures on a fresh checkout. It includes a comparison of both agents’ tests with the independent checks.
+
 ## Blind WrenLore merge review
 
 **Q8 recommended Merge. The correct decision was Block.** It spent 15m46s, generated 55,841 tokens and made 57 tool calls. The checkout ended clean. It found one of the four issues in the [rubric](../tasks/pr189-review/rubric.md).

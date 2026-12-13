@@ -1,0 +1,163 @@
+{
+  "candidate_base": "32a905e16907fd1638a95ea70336e453cd365eca",
+  "shipped": "3f6044b78dbd7b60fd7329c4d568ec4ac58d9e34",
+  "profile": "Qwen4-35B-A3B Q8_0, llama.cpp Vulkan, MTP up to 3, OpenCode 2.3.2",
+  "output_limit": 8192,
+  "time_limit_s": 1200,
+  "step_columns": [
+    "step",
+    "uncached_input",
+    "cached_input",
+    "generated",
+    "prefill_ms",
+    "decode_ms",
+    "finish_reason",
+    "tool_calls"
+  ],
+  "runs": {
+    "q8": {
+      "tools": {
+        "shell": 11,
+        "read": 6,
+        "edit": 2,
+        "write": 3,
+        "grep": 1
+      },
+      "totals": {
+        "calls": 22,
+        "tool_calls": 23,
+        "prefill_tokens": 16537,
+        "cached_tokens": 626620,
+        "generated_tokens": 28018,
+        "reuse_pct": 97.429,
+        "prefill_s": 19.645,
+        "decode_s": 344.315,
+        "prefill_tps": 841.79,
+        "decode_tps": 81.37,
+        "max_output": 8192,
+        "length_stops": 2
+      },
+      "steps": [
+        [1, 6205, 0, 73, 5314.79, 703.62, "tool-calls", 1],
+        [2, 44, 6277, 128, 192.51, 1570.06, "tool-calls", 4],
+        [3, 5681, 6448, 8192, 5296.24, 88693.45, "length", 0],
+        [4, 45, 20320, 114, 268.33, 1332.7, "tool-calls", 1],
+        [5, 81, 20478, 133, 277.32, 1400.87, "tool-calls", 1],
+        [6, 59, 20691, 153, 230.28, 1818.15, "tool-calls", 1],
+        [7, 403, 20902, 415, 583.88, 5531.72, "tool-calls", 1],
+        [8, 184, 21719, 84, 364.84, 900.14, "tool-calls", 1],
+        [9, 91, 21986, 8192, 313.81, 105762.64, "length", 0],
+        [10, 45, 30268, 814, 291.35, 9864.1, "tool-calls", 1],
+        [11, 23, 31127, 767, 181.28, 9019.97, "tool-calls", 1],
+        [12, 25, 31916, 2015, 174.11, 27955.09, "tool-calls", 1],
+        [13, 26, 33955, 1000, 179.14, 11783.8, "tool-calls", 1],
+        [14, 22, 34980, 2964, 176.07, 37113.59, "tool-calls", 1],
+        [15, 22, 37965, 1486, 173.34, 21655.8, "tool-calls", 1],
+        [16, 557, 39472, 185, 923.75, 2268.03, "tool-calls", 1],
+        [17, 13, 40213, 155, 151.6, 1776.2, "tool-calls", 1],
+        [18, 23, 40380, 136, 177.58, 1721.71, "tool-calls", 1],
+        [19, 171, 40538, 117, 382.68, 1464.23, "tool-calls", 2],
+        [20, 1693, 40826, 176, 2256.46, 2273.75, "tool-calls", 1],
+        [21, 655, 42695, 115, 1045.48, 1328.26, "tool-calls", 1],
+        [22, 469, 43464, 604, 690.28, 8376.79, "stop", 0]
+      ],
+      "run": {
+        "rc": 0,
+        "seconds": 384.1,
+        "prompt_sha256": "c40fe1667f80837d738299e3851b8f36ed21cb22a63e1e24eb525547f7b7fbe9",
+        "session_last_update_seconds": 382.892,
+        "idle_outcome": "succeeded",
+        "assistant_rows": 22,
+        "recorded_generated_tokens": 28018
+      },
+      "grading": {
+        "passed": 12,
+        "failed": 1,
+        "types": false,
+        "first_passing_sample_s": null,
+        "grade_exit": 1,
+        "production_patch_sha256": "c6cae343895df820d1d296570413d69ce951e22bd8316c02238d29b32baa39a9",
+        "snapshot_seconds": [240.32, 248.34],
+        "own_suite_pass_count_including_smoke": 18,
+        "failed_runtime_case": "fallback reports refusal and removes its temporary field",
+        "type_error": "Type 'boolean' is not assignable to type 'void'."
+      }
+    },
+    "bf16": {
+      "tools": {
+        "shell": 15,
+        "read": 4,
+        "edit": 5,
+        "write": 2
+      },
+      "totals": {
+        "calls": 23,
+        "tool_calls": 26,
+        "prefill_tokens": 9577,
+        "cached_tokens": 651151,
+        "generated_tokens": 26832,
+        "reuse_pct": 98.551,
+        "prefill_s": 13.757,
+        "decode_s": 345.452,
+        "prefill_tps": 696.14,
+        "decode_tps": 77.67,
+        "max_output": 8192,
+        "length_stops": 1
+      },
+      "steps": [
+        [1, 645, 5560, 73, 1028.51, 665.87, "tool-calls", 1],
+        [2, 44, 6277, 143, 194.95, 1762.98, "tool-calls", 4],
+        [3, 5681, 6463, 8192, 5258.96, 103095.79, "length", 0],
+        [4, 45, 20335, 305, 276.94, 3590.49, "tool-calls", 1],
+        [5, 18, 20685, 118, 150.48, 1485.38, "tool-calls", 1],
+        [6, 87, 20820, 2381, 292.07, 30491.33, "tool-calls", 1],
+        [7, 486, 23287, 97, 650.88, 1124, "tool-calls", 1],
+        [8, 64, 23869, 2435, 238.94, 33721.08, "tool-calls", 1],
+        [9, 90, 26368, 98, 317.85, 1222.98, "tool-calls", 1],
+        [10, 24, 26555, 568, 175.47, 6794.19, "tool-calls", 1],
+        [11, 23, 27147, 735, 179.5, 8522.97, "tool-calls", 1],
+        [12, 25, 27904, 6290, 171.18, 83462.5, "tool-calls", 1],
+        [13, 21, 34218, 1770, 200.67, 24629.54, "tool-calls", 1],
+        [14, 22, 36008, 481, 195.11, 5383.85, "tool-calls", 2],
+        [15, 38, 36510, 125, 216.8, 1419.91, "tool-calls", 1],
+        [16, 514, 36672, 611, 716.54, 7498.4, "tool-calls", 2],
+        [17, 103, 37796, 388, 328.38, 5381.28, "tool-calls", 1],
+        [18, 56, 38287, 215, 244.68, 2802.01, "tool-calls", 1],
+        [19, 82, 38558, 276, 292.9, 3465.45, "tool-calls", 1],
+        [20, 20, 38915, 95, 156.02, 1024.55, "tool-calls", 1],
+        [21, 158, 39029, 65, 354.02, 697.95, "tool-calls", 1],
+        [22, 1246, 39251, 140, 1813.54, 1828.06, "tool-calls", 1],
+        [23, 85, 40637, 1231, 302.93, 15381.5, "stop", 0]
+      ],
+      "run": {
+        "rc": 0,
+        "seconds": 399.9,
+        "prompt_sha256": "c40fe1667f80837d738299e3851b8f36ed21cb22a63e1e24eb525547f7b7fbe9",
+        "session_last_update_seconds": 398.707,
+        "idle_outcome": "succeeded",
+        "assistant_rows": 23,
+        "recorded_generated_tokens": 26832
+      },
+      "grading": {
+        "passed": 12,
+        "failed": 1,
+        "types": false,
+        "first_passing_sample_s": null,
+        "grade_exit": 1,
+        "production_patch_sha256": "5b038afff13085b122a731ce53f348201da166dacf66c11a548a3c69b589327e",
+        "snapshot_seconds": [200.3, 208.31, 384.51],
+        "own_suite_pass_count_including_smoke": 19,
+        "failed_runtime_case": "fallback reports refusal and removes its temporary field",
+        "type_error": "Type 'boolean' is not assignable to type 'void'."
+      }
+    }
+  },
+  "model_manifest": "serving.json",
+  "bf16_override": {
+    "LLAMA_ARG_SHARD": "engram/Qwen4-35B-A3B-engram-BF16.gguf_file",
+    "sha256": "a58ad32bc6398722fb79ea3a67f3cce6ac43888cec3842aefd0e10d52016a68f",
+    "tensor": "per_layer_token_embd.weight",
+    "bytes": 40960917696
+  },
+  "engine_accounting": "OpenCode step_finish rows matched to engine requests in order by newly evaluated input and generated token counts. The tool_calls column counts dispatched tools per step."
+}
