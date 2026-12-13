@@ -21,6 +21,10 @@ Each original suite also skipped 16 cases, matching its unmodified baseline. Tok
 
 [All four runs, controls and serving speeds](docs/qwen4-vulkan-q8.md) · [Grading records](results/qwen4-vulkan-q8) · [Production diffs](patches/qwen4-vulkan-q8) · [New ordering diagnostic](tasks/upsert/order_probe.py)
 
+### Q8 versus BF16 per-layer embeddings in a blind review
+
+**The Q8 reviewer proposed a concurrency test. The BF16 reviewer ran it.** Both used a Q8_0 backbone and established one of four findings. The BF16 PLE run took 36m17s versus 15m46s. Generation accounted for 90% of the additional time despite similar throughput. [Experiments and time breakdown](docs/qwen4-ple-review.md) · [115 matched model calls](results/qwen4-vulkan-q8/ple-review.json)
+
 ### What mattered in the original patches
 
 **Bulk upserts.** Updating a row’s age could erase its name if another record in the batch supplied a different set of columns. Both patches preserve the omitted value and still write SQL `NULL` for explicitly supplied `None`. Flash-Next solved the ticket **2.35× faster** using about **one-fifth as many tokens**. Qwen4 groups *consecutive* records with the same supplied fields. In a separate 200-row probe with two groups of 100, Qwen4 executed **2 SQL statements × 100 rows each** and Flash-Next executed **200 × 1 row**. Both stored the right values. The probe counts statements, so it does not establish a 100× wall-clock improvement. [Batch probe](tasks/upsert/batch_probe.py) · [Qwen4 patch](patches/qwen4/upsert.patch) · [Flash-Next patch](patches/flash-next-2p/upsert.patch)

@@ -106,6 +106,8 @@ The tool output confirms 7/7 integration tests and 18/18 across five overlapping
 | Flash-Next two-pass, OpenCode | 8m14s | 12,430 | Merge, incorrect |
 | Qwen4 Q8_0, OpenCode | 15m46s | 55,841 | Merge, incorrect |
 
+The [BF16 PLE follow-up](qwen4-ple-review.md) compares what each reviewer tested, time spent generating and how the output limit affected handoff. Both kept the Q8_0 backbone.
+
 [Q8 evidence](../results/qwen4-vulkan-q8/blind-review.json) · [Earlier review runs](glm53-blind-review.md)
 
 ## Serving speed during the tasks
