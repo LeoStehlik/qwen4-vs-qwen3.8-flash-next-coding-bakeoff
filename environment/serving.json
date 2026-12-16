@@ -111,7 +111,7 @@
         }
       ]
     },
-    "model_artifacts_repository": "https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/strata-flash-next-loop",
+    "model_artifacts_repository": "https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-flash-next-loop",
     "quant": "UD-Q4_K_XL",
     "backend": "Strata, HIP Halo",
     "release": "0.2.23",

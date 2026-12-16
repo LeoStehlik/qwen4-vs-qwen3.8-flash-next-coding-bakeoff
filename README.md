@@ -6,7 +6,7 @@ This experiment scores code that runs. Each model received the same two independ
 
 ## December 16 · New Strata packages
 
-[Which engine goes with which benchmark?](docs/strata-gfx1151-2026-12-16.md) The new [Skeptikal Techie Strata v0.2.32 builds](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151) cover Qwen4 Q8_0 with BF16 PLE and Qwen3.8 Flash-Next T2 on AMD Strix Halo. The [new measurements](https://github.com/LeoStehlik/qwen3.8-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16) measure serving speed and cache reuse. The task results below retain their original engines.
+[Which engine goes with which benchmark?](docs/strata-gfx1151-2026-12-16.md) The new [Skeptikal Techie Strata v0.2.32 builds](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151) cover Qwen4 Q8_0 with BF16 PLE and Qwen3.8 Flash-Next T2 on AMD Strix Halo. The [new measurements](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16) measure serving speed and cache reuse. The task results below retain their original engines.
 
 ## Results
 
