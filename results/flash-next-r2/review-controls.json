@@ -1,0 +1,74 @@
+{
+  "backend": "PostgreSQL 18 with pgvector",
+  "observer_source": "63a5313dccfeab44631ad5eaf9279ce4b2c2935c",
+  "isolation": "new checkout and disposable database per revision",
+  "cases": {
+    "06d6b7c": {
+      "revision": "06d6b7cc1b4ff760b4323de6b1cce7273988060f",
+      "service_blob": "85498374ece51411415c73ce007fdda2bc56b736",
+      "suite_sha256": "602207c839af5cf1ef2c59691a8739484c172c3c3be678a8e8fc50892d843b29",
+      "rc": 1,
+      "observations": [
+        "PROOF view ok/ok",
+        "PROOF rename ok/40P01",
+        "✓ does not deadlock a cell write against a view save using the property as a default (225 ms)",
+        "✕ does not deadlock an option rename against a cell write selecting the option (1119 ms)",
+        "✕ rejects a view save after the collection is archived during the request (30 ms)",
+        "Received promise resolved instead of rejected",
+        "Tests:       2 failed, 7 skipped, 1 passed, 10 total"
+      ],
+      "view_save": "ok",
+      "option_rename": "40P01",
+      "save_after_archive": "accepted"
+    },
+    "4ab6c33": {
+      "revision": "4ab6c33c7ee217f4c30b9f50b40840df5e53ce5a",
+      "service_blob": "ded22507cbd48408ee8ba3dbb2d9f43dd175de78",
+      "suite_sha256": "602207c839af5cf1ef2c59691a8739484c172c3c3be678a8e8fc50892d843b29",
+      "rc": 1,
+      "observations": [
+        "PROOF view ok/40P01",
+        "PROOF rename ok/40P01",
+        "✕ does not deadlock a cell write against a view save using the property as a default (1177 ms)",
+        "✕ does not deadlock an option rename against a cell write selecting the option (1082 ms)",
+        "✕ rejects a view save after the collection is archived during the request (32 ms)",
+        "Received promise resolved instead of rejected",
+        "Tests:       3 failed, 7 skipped, 10 total"
+      ],
+      "view_save": "40P01",
+      "option_rename": "40P01",
+      "save_after_archive": "accepted"
+    },
+    "3974dda": {
+      "revision": "3974ddad575927c8763e36e0483e565c2a217770",
+      "service_blob": "5dbb3cfd03036026416fb59104f1730f9b329e7d",
+      "suite_sha256": "602207c839af5cf1ef2c59691a8739484c172c3c3be678a8e8fc50892d843b29",
+      "rc": 0,
+      "observations": [
+        "PROOF view ok/ok",
+        "PROOF rename ok/ok",
+        "✓ does not deadlock a cell write against a view save using the property as a default (219 ms)",
+        "✓ does not deadlock an option rename against a cell write selecting the option (135 ms)",
+        "✓ rejects a view save after the collection is archived during the request (52 ms)",
+        "Tests:       7 skipped, 3 passed, 10 total"
+      ],
+      "view_save": "ok",
+      "option_rename": "ok",
+      "save_after_archive": "rejected"
+    },
+    "base-racetest": {
+      "revision": "06d6b7cc1b4ff760b4323de6b1cce7273988060f",
+      "service_blob": "85498374ece51411415c73ce007fdda2bc56b736",
+      "suite_sha256": "5ac97e81faf1e11bf61603f8d65fe0e52cbd2a1bec4c691cc7ca786191f241ff",
+      "rc": 1,
+      "observations": [
+        "✕ re-checks view dependencies under the collection lock when the view commits first (110 ms)",
+        "✓ re-checks property activity under the collection lock when the archive commits first (91 ms)",
+        "-     \"references\": Array [",
+        "-         \"kind\": \"visibleColumn\",",
+        "Tests:       1 failed, 5 skipped, 1 passed, 7 total"
+      ],
+      "conclusion": "Archive-first passes without the candidate. View-first fails the new references field check."
+    }
+  }
+}

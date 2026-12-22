@@ -1,0 +1,30 @@
+{
+  "archive": "skeptikal-strata-v0.2.34-gfx1151-r2-flash-next-t2.tar.gz",
+  "archive_sha256": "a8bb7a9e1e455463476a89bb621dca0d36a671bc94afcc612cf29ebaf96ce775",
+  "build_sha256": "7416fea699901dd9a9cc656a1fe3942b8be1eefd424d9f3f2d7c7e3146d09ef9",
+  "binary_sha256": "bd978cd973f1829beaee11bb023973a2272dcf16e9c84e29dfd621d2ee2934a5",
+  "engine_source": "027fa4393a3d00d089a2e84ecd2ea1702274fc77",
+  "control_source": "0eff505cfc045fe47ae0cd014275871dea5f9439",
+  "layout": "tiled",
+  "loop_passes": 2,
+  "model": "qwen3.8-flash-next-unsloth-ud-q4_k_xl",
+  "adapter_sha256": "021b46c882468bd623b81a887ebd3ed2dcbc4c3a00a53e1ebb3b7c1d21230602",
+  "draft_sha256": "4df2e5ab2b47c064afbe662e16e4f06569877125c2d0e2123a4ac755266c664c",
+  "runtime_bundle_sha256": "0f23bf7e320f691dd4f4ddeaebee827f9d7fa456da57318da94502a2ebb18454",
+  "agent": {
+    "name": "OpenCode",
+    "version": "2.3.2",
+    "mode": "run --standalone --auto",
+    "reasoning_effort": "xhigh",
+    "context_limit": 245760,
+    "output_limit": 32768,
+    "temperature": 0.2,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0,
+    "repeat_penalty": 1,
+    "presence_penalty": 0,
+    "enable_thinking": true,
+    "seed": null
+  }
+}

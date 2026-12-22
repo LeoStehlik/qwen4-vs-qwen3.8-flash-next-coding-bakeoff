@@ -4,6 +4,10 @@
 
 This experiment scores code that runs. Each model received the same two independent tickets from Simon Willison’s `sqlite-utils`, a fresh checkout for each attempt, and one hour per ticket. The held-out tests ran after the agent stopped. [Bulk-update work upstream](https://github.com/simonw/sqlite-utils/pull/970) · [Schema feature upstream](https://github.com/simonw/sqlite-utils/pull/835)
 
+## December 22 · Flash-Next after the adapter fix
+
+Both two-pass builds scored 27/29 on SQLite. R2 took 50m10s versus 47m19s, and only the newer patch failed to rebuild a valid table. Both recommended merging the faulty PR. R2 took 11m47s to decide, up from 8m14s. [Compare the handoffs, SQL statements and review findings](docs/flash-next-r2.md).
+
 ## December 16 · New Strata packages
 
 [Which engine goes with which benchmark?](docs/strata-gfx1151-2026-12-16.md) The new [Skeptikal Techie Strata v0.2.32 builds](https://github.com/LeoStehlik/Strata/releases/tag/skeptikal-techie-v0.2.32-gfx1151) cover Qwen4 Q8_0 with BF16 PLE and Qwen3.8 Flash-Next T2 on AMD Strix Halo. The [new measurements](https://github.com/LeoStehlik/qwen-strix-halo/tree/main/experiments/strata-gfx1151-2026-12-16) measure serving speed and cache reuse. The task results below retain their original engines.

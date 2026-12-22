@@ -1,0 +1,124 @@
+{
+  "upsert": {
+    "build": "Glimmer preview",
+    "binary_sha256": "abd2973a5a508db8e194fee9e293a0bb377df092d6663651d563e7426b2e28ac",
+    "elapsed_s": 845.438,
+    "generated": 22054,
+    "steps": 50,
+    "first_edit_s": 431.72,
+    "acceptance": {
+      "passed": 14,
+      "total": 14,
+      "skipped": 0,
+      "failed": [],
+      "errors": [],
+      "rc": 0
+    },
+    "full": {
+      "passed": 1519,
+      "total": 1535,
+      "skipped": 16,
+      "failed": [],
+      "errors": [],
+      "rc": 0
+    },
+    "context": 131072,
+    "source": "8c3da23ae856055a67bb5325364e52fde8074ec4",
+    "prompt_sha256": "6e4740e01cdea0e9f5968f444bf33f85160cd2067a2ee9266661420fcba97d87",
+    "production_sha256": "c82b4418094fb22ef538dca2334a6be60ca55a95932f03ca1682965daf1018b2",
+    "engine": {
+      "prefill_tps": 400.76,
+      "decode_tps": 49.56,
+      "cache_pct": 97.9806,
+      "prompt": 2305530,
+      "cached": 2258971
+    }
+  },
+  "checks": {
+    "build": "Glimmer preview",
+    "binary_sha256": "abd2973a5a508db8e194fee9e293a0bb377df092d6663651d563e7426b2e28ac",
+    "elapsed_s": 1649.275,
+    "generated": 53049,
+    "steps": 68,
+    "first_edit_s": 1124.484,
+    "acceptance": {
+      "passed": 15,
+      "total": 15,
+      "skipped": 0,
+      "failed": [],
+      "errors": [],
+      "rc": 0
+    },
+    "full": {
+      "passed": 1385,
+      "total": 1401,
+      "skipped": 16,
+      "failed": [],
+      "errors": [],
+      "rc": 0
+    },
+    "context": 131072,
+    "source": "f726ea4a65c3ce9eaff67057908ee8f2fe7f81e0",
+    "prompt_sha256": "26d68fcfa8b8a636e7fa5467a7affccebfa8b0982dc0477202267fcc8234ac37",
+    "production_sha256": "56a4ab9c9691c062b8b12550087a26177b951f8e9b6ecad2356c0d0a77782b1f",
+    "engine": {
+      "prefill_tps": 414.39,
+      "decode_tps": 46.72,
+      "cache_pct": 97.3843,
+      "prompt": 4102610,
+      "cached": 3995296
+    }
+  },
+  "review_preview": {
+    "build": "Glimmer preview",
+    "binary_sha256": "abd2973a5a508db8e194fee9e293a0bb377df092d6663651d563e7426b2e28ac",
+    "elapsed_s": 1274.32,
+    "generated": 25485,
+    "steps": 65,
+    "verdict": "Block",
+    "targets": 0,
+    "extra": "option change after archive of parent property",
+    "context": 131072,
+    "source": "4ab6c33c7ee217f4c30b9f50b40840df5e53ce5a",
+    "prompt_sha256": "9092ecfe624a768dd1627fdf1a07e866d48c72cc6965317a2f27ad0e07d9e7d3",
+    "engine": {
+      "prompt": 3992656,
+      "cached": 3866369,
+      "fresh": 126287,
+      "cache_pct": 96.837,
+      "generated": 25485,
+      "prefill_s": 305.0219,
+      "decode_s": 678.4565,
+      "prefill_tps": 414.03,
+      "decode_tps": 37.56,
+      "max_prompt": 110776,
+      "median_first_delta_s": 2.312
+    }
+  },
+  "review_mixed": {
+    "build": "Glimmer mixed",
+    "binary_sha256": "aad5a173eec87870755c4d0f2ba7ac3a0818c9cc1154b98f2923b0873658621d",
+    "elapsed_s": 761.34,
+    "generated": 15533,
+    "steps": 43,
+    "verdict": "Block",
+    "targets": 1,
+    "extra": "option change after archive of parent property",
+    "context": 131072,
+    "source": "4ab6c33c7ee217f4c30b9f50b40840df5e53ce5a",
+    "prompt_sha256": "9092ecfe624a768dd1627fdf1a07e866d48c72cc6965317a2f27ad0e07d9e7d3",
+    "engine": {
+      "prompt": 2940070,
+      "cached": 2830336,
+      "fresh": 109734,
+      "cache_pct": 96.2676,
+      "generated": 15533,
+      "prefill_s": 169.8655,
+      "decode_s": 404.7779,
+      "prefill_tps": 646.01,
+      "decode_tps": 38.37,
+      "max_prompt": 96682,
+      "median_first_delta_s": 3.37
+    }
+  }
+}
