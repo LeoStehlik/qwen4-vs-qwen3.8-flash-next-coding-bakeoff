@@ -1,0 +1,1169 @@
+diff --git a/sqlite_utils/db.py b/sqlite_utils/db.py
+index 5307931..330187a 100644
+--- a/sqlite_utils/db.py
++++ b/sqlite_utils/db.py
+@@ -260,6 +260,832 @@ def _fk_actions_sql(fk: ForeignKey) -> str:
+     return actions
+ 
+ 
++@dataclass
++class Check:
++    """
++    A ``CHECK`` constraint defined on a table.
++
++    ``check``
++        The SQL expression inside the parentheses of the ``CHECK`` clause,
++        stripped of surrounding whitespace.
++
++    ``name``
++        The constraint name from a preceding ``CONSTRAINT <name>`` clause,
++        or ``""`` if the check is unnamed.
++
++    ``column``
++        The owning column for a column-level check, or ``""`` for a
++        table-level check.
++
++    ``options``
++        Decoded literal values when the check is exactly an owning-column
++        ``IN`` list of literals (for example ``status IN ('a', 'b')``),
++        otherwise ``None``.
++
++    ``sql``
++        The original SQL fragment for this check, including a preceding
++        ``CONSTRAINT <name>`` clause when present.
++
++    ``start`` / ``end``
++        Offsets into the table's ``schema`` such that
++        ``schema[start:end] == sql``.
++    """
++
++    check: str
++    name: str = ""
++    column: str = ""
++    options: list | None = None
++    sql: str = ""
++    start: int = 0
++    end: int = 0
++
++    # Aliases for convenience / compatibility
++    @property
++    def expression(self) -> str:
++        return self.check
++
++    @property
++    def constraint_name(self) -> str:
++        return self.name
++
++    @property
++    def sql_fragment(self) -> str:
++        return self.sql
++
++    @property
++    def source(self) -> str:
++        return self.sql
++
++    @property
++    def sql_start(self) -> int:
++        return self.start
++
++    @property
++    def sql_end(self) -> int:
++        return self.end
++
++    @property
++    def start_offset(self) -> int:
++        return self.start
++
++    @property
++    def end_offset(self) -> int:
++        return self.end
++
++
++# Alias
++CheckConstraint = Check
++
++_BARE_IDENTIFIER_RE = re.compile(
++    r"[A-Za-z_\u0080-\uffff][A-Za-z_\u0080-\uffff0-9\$]*"
++)
++_NUMBER_RE = re.compile(
++    r"(?:0[xX][0-9A-Fa-f]+|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?)"
++)
++
++_SQL_KEYWORDS = frozenset(
++    {
++        "ABORT", "ACTION", "ADD", "AFTER", "ALL", "ALTER", "ALWAYS", "ANALYZE",
++        "AND", "AS", "ASC", "ATTACH", "AUTOINCREMENT", "BEFORE", "BEGIN",
++        "BETWEEN", "BY", "CASCADE", "CASE", "CAST", "CHECK", "COLLATE",
++        "COLUMN", "COMMIT", "CONFLICT", "CONSTRAINT", "CREATE", "CROSS",
++        "CURRENT", "CURRENT_DATE", "CURRENT_TIME", "CURRENT_TIMESTAMP",
++        "DATABASE", "DEFAULT", "DEFERRABLE", "DEFERRED", "DELETE", "DESC",
++        "DETACH", "DISTINCT", "DO", "DROP", "EACH", "ELSE", "END", "ESCAPE",
++        "EXCEPT", "EXCLUDE", "EXCLUSIVE", "EXISTS", "EXPLAIN", "FAIL", "FILTER",
++        "FIRST", "FOLLOWING", "FOR", "FOREIGN", "FROM", "FULL", "GENERATED",
++        "GLOB", "GROUP", "GROUPS", "HAVING", "IF", "IGNORE", "IMMEDIATE",
++        "IN", "INDEX", "INDEXED", "INITIALLY", "INNER", "INSERT", "INSTEAD",
++        "INTERSECT", "INTO", "IS", "ISNULL", "JOIN", "KEY", "LAST", "LEFT",
++        "LIKE", "LIMIT", "MATCH", "MATERIALIZED", "NATURAL", "NO", "NOT",
++        "NOTHING", "NOTNULL", "NULL", "NULLS", "OF", "OFFSET", "ON", "OR",
++        "ORDER", "OTHERS", "OUTER", "OVER", "PARTITION", "PLAN", "PRAGMA",
++        "PRECEDING", "PRIMARY", "QUERY", "RAISE", "RANGE", "RECURSIVE",
++        "REFERENCES", "REGEXP", "REINDEX", "RELEASE", "RENAME", "REPLACE",
++        "RESTRICT", "RETURNING", "RIGHT", "ROLLBACK", "ROW", "ROWS", "SAVEPOINT",
++        "SCHEMA", "SELECT", "SET", "TABLE", "TEMP", "TEMPORARY", "THEN",
++        "TIES", "TO", "TRANSACTION", "TRIGGER", "UNBOUNDED", "UNION", "UNIQUE",
++        "UPDATE", "USING", "VACUUM", "VALUES", "VIEW", "VIRTUAL", "WHEN",
++        "WHERE", "WINDOW", "WITH", "WITHOUT", "TRUE", "FALSE",
++    }
++)
++
++
++def _skip_ws_comments(sql: str, i: int, end: int | None = None) -> int:
++    if end is None:
++        end = len(sql)
++    while i < end:
++        if sql[i].isspace():
++            i += 1
++        elif sql.startswith("--", i):
++            newline = sql.find("\n", i, end)
++            i = end if newline == -1 else newline + 1
++        elif sql.startswith("/*", i):
++            close = sql.find("*/", i + 2, end)
++            i = end if close == -1 else close + 2
++        else:
++            break
++    return i
++
++
++def _scan_quoted(sql: str, i: int, end: int | None = None) -> tuple[str, int, str]:
++    """Scan a quoted token starting at ``i``; return (decoded, next, quote)."""
++    if end is None:
++        end = len(sql)
++    quote = sql[i]
++    if quote == "[":
++        close = sql.find("]", i + 1, end)
++        if close == -1:
++            return sql[i + 1 : end], end, quote
++        return sql[i + 1 : close], close + 1, quote
++    buf: list[str] = []
++    j = i + 1
++    while j < end:
++        if sql[j] == quote:
++            if j + 1 < end and sql[j + 1] == quote:
++                buf.append(quote)
++                j += 2
++                continue
++            return "".join(buf), j + 1, quote
++        buf.append(sql[j])
++        j += 1
++    return "".join(buf), end, quote
++
++
++def _scan_bare(sql: str, i: int, end: int | None = None) -> tuple[str, int] | None:
++    if end is None:
++        end = len(sql)
++    match = _BARE_IDENTIFIER_RE.match(sql, i, end)
++    if not match:
++        return None
++    return match.group(0), match.end()
++
++
++def _find_matching_paren(sql: str, open_idx: int, end: int | None = None) -> int:
++    if end is None:
++        end = len(sql)
++    depth = 0
++    i = open_idx
++    while i < end:
++        if sql.startswith("--", i):
++            newline = sql.find("\n", i, end)
++            i = end if newline == -1 else newline + 1
++            continue
++        if sql.startswith("/*", i):
++            close = sql.find("*/", i + 2, end)
++            i = end if close == -1 else close + 2
++            continue
++        char = sql[i]
++        if char in "'\"`[":
++            _, i, _ = _scan_quoted(sql, i, end)
++            continue
++        if char == "(":
++            depth += 1
++        elif char == ")":
++            depth -= 1
++            if depth == 0:
++                return i
++        i += 1
++    return -1
++
++
++def _find_first_paren(sql: str) -> int:
++    i = 0
++    while i < len(sql):
++        if sql.startswith("--", i):
++            newline = sql.find("\n", i)
++            i = len(sql) if newline == -1 else newline + 1
++            continue
++        if sql.startswith("/*", i):
++            close = sql.find("*/", i + 2)
++            i = len(sql) if close == -1 else close + 2
++            continue
++        if sql[i] in "'\"`[":
++            _, i, _ = _scan_quoted(sql, i)
++            continue
++        if sql[i] == "(":
++            return i
++        i += 1
++    return -1
++
++
++def _split_top_level_commas(
++    sql: str, start: int, end: int
++) -> list[tuple[int, int]]:
++    segments: list[tuple[int, int]] = []
++    depth = 0
++    seg_start = start
++    i = start
++    while i < end:
++        if sql.startswith("--", i):
++            newline = sql.find("\n", i, end)
++            i = end if newline == -1 else newline + 1
++            continue
++        if sql.startswith("/*", i):
++            close = sql.find("*/", i + 2, end)
++            i = end if close == -1 else close + 2
++            continue
++        char = sql[i]
++        if char in "'\"`[":
++            _, i, _ = _scan_quoted(sql, i, end)
++            continue
++        if char == "(":
++            depth += 1
++        elif char == ")":
++            depth -= 1
++        elif char == "," and depth == 0:
++            segments.append((seg_start, i))
++            seg_start = i + 1
++        i += 1
++    if seg_start < end or not segments:
++        segments.append((seg_start, end))
++    return segments
++
++
++def _first_significant_token(
++    sql: str, start: int, end: int
++) -> tuple[str, str, int, int, str] | None:
++    i = _skip_ws_comments(sql, start, end)
++    if i >= end:
++        return None
++    if sql[i] in "'\"`[":
++        decoded, nxt, quote = _scan_quoted(sql, i, end)
++        return ("quoted", decoded, i, nxt, quote)
++    bare = _scan_bare(sql, i, end)
++    if bare:
++        return ("ident", bare[0], i, bare[1], "")
++    return ("other", sql[i], i, i + 1, "")
++
++
++def _segment_column_name(sql: str, start: int, end: int) -> str | None:
++    token = _first_significant_token(sql, start, end)
++    if token is None:
++        return None
++    kind, value, _, _, quote = token
++    if kind == "quoted":
++        # Single-quoted first token is a string literal, not a column name
++        if quote == "'":
++            return None
++        return value
++    if kind == "ident":
++        if value.upper() in {
++            "PRIMARY", "UNIQUE", "CHECK", "FOREIGN", "CONSTRAINT",
++        }:
++            return None
++        return value
++    return None
++
++
++def _segment_definition_bounds(sql: str, start: int, end: int) -> tuple[int, int]:
++    first = _first_significant_token(sql, start, end)
++    if first is None:
++        return start, start
++    def_start = first[2]
++    last_end = first[3]
++    i = first[3]
++    while i < end:
++        i = _skip_ws_comments(sql, i, end)
++        if i >= end:
++            break
++        if sql[i] in "'\"`[":
++            _, nxt, _ = _scan_quoted(sql, i, end)
++            last_end = nxt
++            i = nxt
++            continue
++        bare = _scan_bare(sql, i, end)
++        if bare:
++            last_end = bare[1]
++            i = bare[1]
++            continue
++        num = _NUMBER_RE.match(sql, i, end)
++        if num:
++            last_end = num.end()
++            i = num.end()
++            continue
++        last_end = i + 1
++        i += 1
++    return def_start, last_end
++
++
++def _collect_comments(
++    sql: str, start: int, end: int
++) -> list[tuple[int, int, str]]:
++    comments: list[tuple[int, int, str]] = []
++    i = start
++    while i < end:
++        if sql.startswith("--", i):
++            newline = sql.find("\n", i, end)
++            comment_end = end if newline == -1 else newline
++            comments.append((i, comment_end, sql[i:comment_end]))
++            i = comment_end
++            continue
++        if sql.startswith("/*", i):
++            close = sql.find("*/", i + 2, end)
++            comment_end = end if close == -1 else close + 2
++            comments.append((i, comment_end, sql[i:comment_end]))
++            i = comment_end
++            continue
++        if sql[i] in "'\"`[":
++            _, i, _ = _scan_quoted(sql, i, end)
++            continue
++        i += 1
++    return comments
++
++
++def _parse_table_body_segments(
++    sql: str,
++) -> tuple[list[tuple[int, int]], int, int]:
++    open_idx = _find_first_paren(sql)
++    if open_idx == -1:
++        return [], -1, -1
++    close_idx = _find_matching_paren(sql, open_idx)
++    if close_idx == -1:
++        return [], open_idx, -1
++    return _split_top_level_commas(sql, open_idx + 1, close_idx), open_idx, close_idx
++
++
++def _decode_check_options(expr: str, column: str) -> list | None:
++    """Decode ``column IN (literal, ...)`` exactly, else return None."""
++    # Tokenize, skipping whitespace/comments
++    tokens: list[tuple[str, Any]] = []  # (kind, value)
++    i = 0
++    while i < len(expr):
++        i = _skip_ws_comments(expr, i)
++        if i >= len(expr):
++            break
++        if expr[i] == "'":
++            decoded, nxt, _ = _scan_quoted(expr, i)
++            tokens.append(("string", decoded))
++            i = nxt
++            continue
++        if expr[i] in '"`[':
++            decoded, nxt, _ = _scan_quoted(expr, i)
++            tokens.append(("quoted", decoded))
++            i = nxt
++            continue
++        bare = _scan_bare(expr, i)
++        if bare:
++            text, nxt = bare
++            # Blob literal X'...'
++            if text.upper() == "X" and nxt < len(expr) and expr[nxt] == "'":
++                decoded, nxt2, _ = _scan_quoted(expr, nxt)
++                try:
++                    tokens.append(("blob", binascii.unhexlify(decoded)))
++                except Exception:
++                    return None
++                i = nxt2
++                continue
++            tokens.append(("ident", text))
++            i = nxt
++            continue
++        num = _NUMBER_RE.match(expr, i)
++        if num:
++            tokens.append(("number", num.group(0)))
++            i = num.end()
++            continue
++        tokens.append(("punct", expr[i]))
++        i += 1
++    if len(tokens) < 5:
++        return None
++    # First token must be the owning column
++    if tokens[0][0] not in ("ident", "quoted"):
++        return None
++    if fold_identifier_case(str(tokens[0][1])) != fold_identifier_case(column):
++        return None
++    if tokens[1] != ("ident", tokens[1][1]) or str(tokens[1][1]).upper() != "IN":
++        return None
++    if tokens[2] != ("punct", "("):
++        return None
++    values: list[Any] = []
++    idx = 3
++    expect_value = True
++    while idx < len(tokens):
++        if expect_value:
++            kind, value = tokens[idx]
++            if kind == "string":
++                values.append(value)
++                idx += 1
++            elif kind == "blob":
++                values.append(value)
++                idx += 1
++            elif kind == "number":
++                values.append(_decode_number_literal(str(value)))
++                idx += 1
++            elif kind == "ident" and str(value).upper() == "NULL":
++                values.append(None)
++                idx += 1
++            elif kind == "ident" and str(value).upper() == "TRUE":
++                values.append(True)
++                idx += 1
++            elif kind == "ident" and str(value).upper() == "FALSE":
++                values.append(False)
++                idx += 1
++            elif kind == "punct" and value in ("+", "-") and idx + 1 < len(tokens) and tokens[idx + 1][0] == "number":
++                num_value = _decode_number_literal(str(tokens[idx + 1][1]))
++                values.append(-num_value if value == "-" else num_value)
++                idx += 2
++            else:
++                return None
++            expect_value = False
++        else:
++            if tokens[idx] == ("punct", ","):
++                idx += 1
++                expect_value = True
++            elif tokens[idx] == ("punct", ")"):
++                idx += 1
++                break
++            else:
++                return None
++    else:
++        return None
++    if expect_value or idx != len(tokens) or not values:
++        return None
++    return values
++
++
++def _decode_number_literal(raw: str) -> Any:
++    if raw.lower().startswith("0x"):
++        return int(raw, 16)
++    if "." in raw or "e" in raw.lower():
++        return float(raw)
++    return int(raw)
++
++
++def _parse_checks_from_schema(schema: str) -> list[Check]:
++    segments, _, _ = _parse_table_body_segments(schema)
++    if not segments:
++        return []
++    checks: list[Check] = []
++    for seg_start, seg_end in segments:
++        column_name = _segment_column_name(schema, seg_start, seg_end)
++        pending_start: int | None = None
++        pending_name: str | None = None
++        expecting_name = False
++        depth = 0
++        i = seg_start
++        while i < seg_end:
++            i = _skip_ws_comments(schema, i, seg_end)
++            if i >= seg_end:
++                break
++            char = schema[i]
++            if char == "(":
++                depth += 1
++                i += 1
++                continue
++            if char == ")":
++                depth -= 1
++                i += 1
++                continue
++            if char in "'\"`[":
++                decoded, nxt, _quote = _scan_quoted(schema, i, seg_end)
++                if expecting_name and depth == 0:
++                    pending_name = decoded
++                    expecting_name = False
++                i = nxt
++                continue
++            bare = _scan_bare(schema, i, seg_end)
++            if bare:
++                text, nxt = bare
++                upper = text.upper()
++                if expecting_name and depth == 0:
++                    pending_name = text
++                    expecting_name = False
++                    i = nxt
++                    continue
++                if depth == 0 and upper == "CONSTRAINT":
++                    pending_start = i
++                    pending_name = None
++                    expecting_name = True
++                    i = nxt
++                    continue
++                if depth == 0 and upper == "CHECK":
++                    j = _skip_ws_comments(schema, nxt, seg_end)
++                    if j < seg_end and schema[j] == "(":
++                        close_paren = _find_matching_paren(schema, j)
++                        if close_paren != -1:
++                            inner = schema[j + 1 : close_paren].strip()
++                            start = pending_start if pending_start is not None else i
++                            end = close_paren + 1
++                            options = (
++                                _decode_check_options(inner, column_name)
++                                if column_name
++                                else None
++                            )
++                            checks.append(
++                                Check(
++                                    check=inner,
++                                    name=pending_name or "",
++                                    column=column_name or "",
++                                    options=options,
++                                    sql=schema[start:end],
++                                    start=start,
++                                    end=end,
++                                )
++                            )
++                            i = close_paren + 1
++                            pending_start = None
++                            pending_name = None
++                            expecting_name = False
++                            continue
++                    pending_start = None
++                    pending_name = None
++                    expecting_name = False
++                    i = nxt
++                    continue
++                if depth == 0 and pending_start is not None:
++                    # Constraint applies to a different constraint
++                    pending_start = None
++                    pending_name = None
++                    expecting_name = False
++                i = nxt
++                continue
++            i += 1
++    return checks
++
++
++def _parse_column_comments(
++    schema: str,
++) -> dict[str, tuple[list[str], list[str]]]:
++    """Map original column name -> (before_comments, after_comments)."""
++    segments, open_idx, close_idx = _parse_table_body_segments(schema)
++    if open_idx == -1 or close_idx == -1:
++        return {}
++    column_segments: list[dict[str, Any]] = []
++    for seg_start, seg_end in segments:
++        name = _segment_column_name(schema, seg_start, seg_end)
++        if name is None:
++            continue
++        def_start, def_end = _segment_definition_bounds(schema, seg_start, seg_end)
++        column_segments.append(
++            {"name": name, "def_start": def_start, "def_end": def_end}
++        )
++    if not column_segments:
++        return {}
++    result: dict[str, tuple[list[str], list[str]]] = {
++        seg["name"]: ([], []) for seg in column_segments
++    }
++    for comment_start, comment_end, text in _collect_comments(
++        schema, open_idx + 1, close_idx
++    ):
++        # Comments inside a column definition (for example between the
++        # type and a CHECK clause) belong to that definition, not to
++        # the before/after comments of any column
++        if any(
++            seg["def_start"] <= comment_start and comment_end <= seg["def_end"]
++            for seg in column_segments
++        ):
++            continue
++        prev_seg = None
++        next_seg = None
++        for seg in column_segments:
++            if seg["def_end"] <= comment_start:
++                prev_seg = seg
++            if seg["def_start"] > comment_end and next_seg is None:
++                next_seg = seg
++        if prev_seg is not None and "\n" not in schema[prev_seg["def_end"] : comment_start]:
++            result[prev_seg["name"]][1].append(text)
++        elif next_seg is not None:
++            result[next_seg["name"]][0].append(text)
++        elif prev_seg is not None:
++            result[prev_seg["name"]][1].append(text)
++    return result
++
++
++def _next_significant_char(sql: str, i: int) -> str | None:
++    i = _skip_ws_comments(sql, i)
++    if i >= len(sql):
++        return None
++    return sql[i]
++
++
++def _rewrite_check_expression(
++    expr: str, rename_folded: dict[str, str]
++) -> tuple[str, set[str]]:
++    """
++    Rewrite column references in a CHECK expression according to
++    ``rename_folded`` (folded old name -> new name). Returns the rewritten
++    expression and the set of folded names of actual column references.
++    """
++    out: list[str] = []
++    referenced: set[str] = set()
++    # Stack of paren contexts: [is_cast, seen_as]
++    paren_stack: list[list[Any]] = []
++    prev_kind: str | None = None  # 'keyword', 'ident', 'quoted', 'dot', 'lparen', 'rparen', 'string', 'number', 'other'
++    prev_value: str | None = None
++    i = 0
++    while i < len(expr):
++        # Whitespace / comments: copy verbatim, do not update prev
++        if expr[i].isspace():
++            out.append(expr[i])
++            i += 1
++            continue
++        if expr.startswith("--", i):
++            newline = expr.find("\n", i)
++            end = len(expr) if newline == -1 else newline
++            out.append(expr[i:end])
++            i = end
++            continue
++        if expr.startswith("/*", i):
++            close = expr.find("*/", i + 2)
++            end = len(expr) if close == -1 else close + 2
++            out.append(expr[i:end])
++            i = end
++            continue
++        char = expr[i]
++        if char == "'":
++            decoded, nxt, _ = _scan_quoted(expr, i)
++            out.append(expr[i:nxt])
++            i = nxt
++            prev_kind, prev_value = "string", None
++            continue
++        if char in '"`[':
++            decoded, nxt, quote = _scan_quoted(expr, i)
++            next_char = _next_significant_char(expr, nxt)
++            in_cast_type = bool(
++                paren_stack and paren_stack[-1][0] and paren_stack[-1][1]
++            )
++            if (
++                (prev_kind == "keyword" and prev_value == "COLLATE")
++                or in_cast_type
++                or next_char == "("
++                or next_char == "."
++            ):
++                out.append(expr[i:nxt])
++            else:
++                folded = fold_identifier_case(decoded)
++                referenced.add(folded)
++                if folded in rename_folded:
++                    new_name = rename_folded[folded]
++                    if quote == '"':
++                        out.append('"' + new_name.replace('"', '""') + '"')
++                    elif quote == "`":
++                        out.append("`" + new_name.replace("`", "``") + "`")
++                    elif quote == "[":
++                        out.append("[" + new_name + "]")
++                    else:
++                        out.append(expr[i:nxt])
++                else:
++                    out.append(expr[i:nxt])
++            i = nxt
++            prev_kind, prev_value = "quoted", decoded
++            continue
++        bare = _scan_bare(expr, i)
++        if bare:
++            text, nxt = bare
++            upper = text.upper()
++            # Blob literal X'...'
++            if upper == "X" and nxt < len(expr) and expr[nxt] == "'":
++                _, nxt2, _ = _scan_quoted(expr, nxt)
++                out.append(expr[i:nxt2])
++                i = nxt2
++                prev_kind, prev_value = "string", None
++                continue
++            if upper == "CAST":
++                out.append(text)
++                i = nxt
++                prev_kind, prev_value = "keyword", "CAST"
++                continue
++            if upper == "AS" and paren_stack and paren_stack[-1][0] and not paren_stack[-1][1]:
++                paren_stack[-1][1] = True
++                out.append(text)
++                i = nxt
++                prev_kind, prev_value = "keyword", "AS"
++                continue
++            if upper in _SQL_KEYWORDS:
++                out.append(text)
++                i = nxt
++                prev_kind, prev_value = "keyword", upper
++                continue
++            next_char = _next_significant_char(expr, nxt)
++            in_cast_type = bool(
++                paren_stack and paren_stack[-1][0] and paren_stack[-1][1]
++            )
++            if (
++                (prev_kind == "keyword" and prev_value == "COLLATE")
++                or in_cast_type
++                or next_char == "("
++                or next_char == "."
++            ):
++                out.append(text)
++            else:
++                folded = fold_identifier_case(text)
++                referenced.add(folded)
++                if folded in rename_folded:
++                    new_name = rename_folded[folded]
++                    if _BARE_IDENTIFIER_RE.fullmatch(new_name) and new_name.upper() not in _SQL_KEYWORDS:
++                        out.append(new_name)
++                    else:
++                        out.append(quote_identifier(new_name))
++                else:
++                    out.append(text)
++            i = nxt
++            prev_kind, prev_value = "ident", upper
++            continue
++        num = _NUMBER_RE.match(expr, i)
++        if num:
++            out.append(num.group(0))
++            i = num.end()
++            prev_kind, prev_value = "number", None
++            continue
++        if char == "(":
++            is_cast = prev_kind == "keyword" and prev_value == "CAST"
++            paren_stack.append([is_cast, False])
++            out.append(char)
++            i += 1
++            prev_kind, prev_value = "lparen", None
++            continue
++        if char == ")":
++            if paren_stack:
++                paren_stack.pop()
++            out.append(char)
++            i += 1
++            prev_kind, prev_value = "rparen", None
++            continue
++        if char == ".":
++            out.append(char)
++            i += 1
++            prev_kind, prev_value = "dot", None
++            continue
++        out.append(char)
++        i += 1
++        prev_kind, prev_value = "other", char
++    return "".join(out), referenced
++
++
++def _inject_checks_and_comments(
++    sql: str,
++    column_checks: dict[str, list[tuple[str, str]]],
++    table_checks: list[tuple[str, str]],
++    comments_by_new_name: dict[str, tuple[list[str], list[str]]],
++) -> str:
++    lines = sql.split("\n")
++    # Column definition lines are the initial consecutive lines starting
++    # with a quoted identifier
++    column_line_indices: set[int] = set()
++    for idx, line in enumerate(lines[1:], start=1):
++        if re.match(r'\s*"(?:[^"]|"")+"\s+\S', line):
++            column_line_indices.add(idx)
++            continue
++        break
++    if not column_line_indices:
++        return sql
++    last_column_idx = max(column_line_indices)
++    has_following = any(
++        line.strip() not in ("", ")", ");", ") STRICT;", ") STRICT")
++        for line in lines[last_column_idx + 1 :]
++    )
++    new_lines: list[str] = []
++    for idx, line in enumerate(lines):
++        if idx not in column_line_indices:
++            new_lines.append(line)
++            continue
++        match = re.match(r'\s*"(?:[^"]|"")+"', line)
++        assert match is not None
++        decoded, _, _ = _scan_quoted(match.group(0).lstrip(), 0)
++        before, after = comments_by_new_name.get(decoded, ([], []))
++        for comment in before:
++            new_lines.append("   " + comment)
++        # Append column checks before any trailing comma
++        checks_for_col = column_checks.get(decoded, [])
++        if checks_for_col:
++            suffix_comma = line.endswith(",")
++            core = line[:-1] if suffix_comma else line
++            for check_name, check_expr in checks_for_col:
++                if check_name:
++                    core += f" CONSTRAINT {quote_identifier(check_name)} CHECK ({check_expr})"
++                else:
++                    core += f" CHECK ({check_expr})"
++            line = core + ("," if suffix_comma else "")
++        if after:
++            line = line + " " + " ".join(after)
++        new_lines.append(line)
++        if idx == last_column_idx and table_checks:
++            # Ensure the last column line ends with a comma (before any
++            # trailing comment) so table-level checks follow as separate
++            # definitions
++            _last = new_lines[-1]
++            if not _last.rstrip().endswith(","):
++                _comment_at = None
++                for _marker in (" --", " /*"):
++                    _pos = _last.find(_marker)
++                    if _pos != -1 and (_comment_at is None or _pos < _comment_at):
++                        _comment_at = _pos
++                if _comment_at is not None:
++                    new_lines[-1] = _last[:_comment_at] + "," + _last[_comment_at:]
++                else:
++                    new_lines[-1] = _last + ","
++            for pos, (check_name, check_expr) in enumerate(table_checks):
++                is_last = pos == len(table_checks) - 1
++                if check_name:
++                    new_line = f"   CONSTRAINT {quote_identifier(check_name)} CHECK ({check_expr})"
++                else:
++                    new_line = f"   CHECK ({check_expr})"
++                if not is_last or has_following:
++                    new_line += ","
++                new_lines.append(new_line)
++    return "\n".join(new_lines)
++
++
+ Index = namedtuple("Index", ("seq", "name", "unique", "origin", "partial", "columns"))
+ XIndex = namedtuple("XIndex", ("name", "columns"))
+ XIndexColumn = namedtuple(
+@@ -2272,6 +3098,42 @@ class Table(Queryable):
+             )
+         return fks
+ 
++    @property
++    def checks(self) -> list["Check"]:
++        """
++        List of :class:`Check` constraints defined on this table, in
++        source order. Column-level and table-level checks are both
++        included. Missing tables and virtual tables yield ``[]``.
++        """
++        if not self.exists():
++            return []
++        try:
++            schema = self.schema
++        except Exception:
++            return []
++        if not schema:
++            return []
++        if _virtual_table_using_re.match(schema):
++            return []
++        return _parse_checks_from_schema(schema)
++
++    @property
++    def column_checks(self) -> dict[str, list["Check"]]:
++        """
++        ``{column_name: [Check, ...]}`` dictionary grouping column-level
++        checks by their owning column, in source order.
++        """
++        grouped: dict[str, list[Check]] = {}
++        for check in self.checks:
++            if check.column:
++                grouped.setdefault(check.column, []).append(check)
++        return grouped
++
++    @property
++    def table_checks(self) -> list["Check"]:
++        "List of table-level :class:`Check` constraints (``column == \"\"``)."
++        return [check for check in self.checks if not check.column]
++
+     @property
+     def virtual_table_using(self) -> str | None:
+         "Type of virtual table, or ``None`` if this is not a virtual table."
+@@ -2793,19 +3655,80 @@ class Table(Queryable):
+         if column_order is not None:
+             column_order = [rename.get(col) or col for col in column_order]
+ 
++        # Preserve CHECK constraints and column comments from the
++        # original schema. Checks owned by a dropped column are dropped;
++        # a surviving check that references a dropped column is an error
++        # raised here, before any SQL is executed.
++        _rename_folded = {fold_identifier_case(k): v for k, v in rename.items()}
++        _dropped_folded = {fold_identifier_case(c) for c in drop}
++        _preserved_column_checks: dict[str, list[tuple[str, str]]] = {}
++        _preserved_table_checks: list[tuple[str, str]] = []
++        try:
++            _original_checks = self.checks
++        except Exception:
++            _original_checks = []
++        for _check in _original_checks:
++            if _check.column and fold_identifier_case(_check.column) in _dropped_folded:
++                continue
++            _rewritten, _referenced = _rewrite_check_expression(
++                _check.check, _rename_folded
++            )
++            _bad = _referenced & _dropped_folded
++            if _bad:
++                _bad_names = sorted(
++                    c for c in drop if fold_identifier_case(c) in _bad
++                )
++                raise TransformError(
++                    "Cannot drop column(s) {}: CHECK constraint {} on table "
++                    "'{}' references dropped column(s) {}".format(
++                        ", ".join(_bad_names),
++                        _check.sql,
++                        self.name,
++                        ", ".join(_bad_names),
++                    )
++                )
++            if _check.column:
++                _new_column = _rename_folded.get(
++                    fold_identifier_case(_check.column), _check.column
++                )
++                _preserved_column_checks.setdefault(_new_column, []).append(
++                    (_check.name, _rewritten)
++                )
++            else:
++                _preserved_table_checks.append((_check.name, _rewritten))
++        _comments_by_new_name: dict[str, tuple[list[str], list[str]]] = {}
++        if _original_checks or "--" in (self.schema or "") or "/*" in (self.schema or ""):
++            try:
++                _original_comments = _parse_column_comments(self.schema)
++            except Exception:
++                _original_comments = {}
++            for _orig_name, _comment_pair in _original_comments.items():
++                if fold_identifier_case(_orig_name) in _dropped_folded:
++                    continue
++                _new_name = _rename_folded.get(
++                    fold_identifier_case(_orig_name), _orig_name
++                )
++                _comments_by_new_name[_new_name] = _comment_pair
++
+         sqls = []
+-        sqls.append(
+-            self.db.create_table_sql(
+-                new_table_name,
+-                dict(new_column_pairs),
+-                pk=pk,
+-                not_null=create_table_not_null,
+-                defaults=create_table_defaults,
+-                foreign_keys=create_table_foreign_keys,
+-                column_order=column_order,
+-                strict=self.strict if strict is None else strict,
+-            ).strip()
+-        )
++        _create_sql = self.db.create_table_sql(
++            new_table_name,
++            dict(new_column_pairs),
++            pk=pk,
++            not_null=create_table_not_null,
++            defaults=create_table_defaults,
++            foreign_keys=create_table_foreign_keys,
++            column_order=column_order,
++            strict=self.strict if strict is None else strict,
++        ).strip()
++        if _preserved_column_checks or _preserved_table_checks or _comments_by_new_name:
++            _create_sql = _inject_checks_and_comments(
++                _create_sql,
++                _preserved_column_checks,
++                _preserved_table_checks,
++                _comments_by_new_name,
++            )
++        sqls.append(_create_sql)
+ 
+         # Copy across data, respecting any renamed columns
+         new_cols = []
+diff --git a/tests/test_checks.py b/tests/test_checks.py
+new file mode 100644
+index 0000000..fbe3f97
+--- /dev/null
++++ b/tests/test_checks.py
+@@ -0,0 +1,190 @@
++import sqlite3
++
++import pytest
++
++from sqlite_utils.db import Database, TransformError
++
++
++def make_db():
++    db = Database(memory=True)
++    db.execute(
++        "CREATE TABLE t (id INTEGER PRIMARY KEY, "
++        "status TEXT CHECK (status IN ('active','inactive')), "
++        "age INTEGER CONSTRAINT ck_age CHECK (age >= 0), "
++        "CONSTRAINT ck_table CHECK (age < 100 AND status <> 'banned'))"
++    )
++    db["t"].insert({"id": 1, "status": "active", "age": 5})
++    return db
++
++
++def test_checks_introspection():
++    db = make_db()
++    table = db["t"]
++    checks = table.checks
++    assert [c.check for c in checks] == [
++        "status IN ('active','inactive')",
++        "age >= 0",
++        "age < 100 AND status <> 'banned'",
++    ]
++    assert [c.name for c in checks] == ["", "ck_age", "ck_table"]
++    assert [c.column for c in checks] == ["status", "age", ""]
++    assert checks[0].options == ["active", "inactive"]
++    assert checks[1].options is None
++    assert checks[2].options is None
++    for check in checks:
++        assert table.schema[check.start : check.end] == check.sql
++    assert [c.column for c in table.column_checks["status"]] == ["status"]
++    assert [c.name for c in table.column_checks["age"]] == ["ck_age"]
++    assert [c.name for c in table.table_checks] == ["ck_table"]
++
++
++def test_checks_missing_and_virtual_tables():
++    db = Database(memory=True)
++    assert db["nope"].checks == []
++    assert db["nope"].column_checks == {}
++    assert db["nope"].table_checks == []
++    db.execute("CREATE VIRTUAL TABLE ft USING fts5(content)")
++    assert db["ft"].checks == []
++    assert db["ft"].column_checks == {}
++    assert db["ft"].table_checks == []
++
++
++def test_check_options_decoding():
++    db = Database(memory=True)
++    db.execute(
++        "CREATE TABLE t (a TEXT CHECK (a IN ('x', 'y''z', 1, 2.5, -3, NULL, TRUE)), "
++        "b TEXT CHECK (b NOT IN ('x')), "
++        "c TEXT CHECK (c IN ('x') AND c <> ''), "
++        "d TEXT CHECK (d IN ('x', d)), "
++        "e INTEGER CHECK (e IN (0x10, +2, -2.5)))"
++    )
++    by_column = {c.column: c for c in db["t"].checks}
++    assert by_column["a"].options == ["x", "y'z", 1, 2.5, -3, None, True]
++    assert by_column["b"].options is None
++    assert by_column["c"].options is None
++    assert by_column["d"].options is None
++    assert by_column["e"].options == [16, 2, -2.5]
++
++
++def test_transform_rename_preserves_checks_and_enforcement():
++    db = make_db()
++    db["t"].transform(rename={"status": "state", "age": "years"})
++    assert db["t"].schema == (
++        'CREATE TABLE "t" (\n'
++        '   "id" INTEGER PRIMARY KEY,\n'
++        "   \"state\" TEXT CHECK (state IN ('active','inactive')),\n"
++        '   "years" INTEGER CONSTRAINT "ck_age" CHECK (years >= 0),\n'
++        "   CONSTRAINT \"ck_table\" CHECK (years < 100 AND state <> 'banned')\n"
++        ")"
++    )
++    assert [c.check for c in db["t"].checks] == [
++        "state IN ('active','inactive')",
++        "years >= 0",
++        "years < 100 AND state <> 'banned'",
++    ]
++    for row in (
++        {"id": 2, "state": "bogus", "years": 5},
++        {"id": 2, "state": "active", "years": -1},
++        {"id": 2, "state": "active", "years": 200},
++    ):
++        with pytest.raises(sqlite3.IntegrityError):
++            db["t"].insert(row)
++    assert list(db["t"].rows) == [{"id": 1, "state": "active", "years": 5}]
++
++
++def test_transform_reorder_preserves_checks():
++    db = make_db()
++    db["t"].transform(column_order=["age", "status", "id"])
++    assert "CHECK (age < 100 AND status <> 'banned')" in db["t"].schema
++    assert list(db["t"].rows) == [{"age": 5, "status": "active", "id": 1}]
++
++
++def test_transform_drop_owned_check_only():
++    db = Database(memory=True)
++    db.execute(
++        "CREATE TABLE t (id INTEGER PRIMARY KEY, "
++        "a TEXT CHECK (a IN ('x','y')), b TEXT)"
++    )
++    db["t"].insert({"id": 1, "a": "x", "b": "hi"})
++    db["t"].transform(drop=["a"])
++    assert db["t"].checks == []
++    assert list(db["t"].rows) == [{"id": 1, "b": "hi"}]
++
++
++def test_transform_drop_referenced_column_raises_and_preserves():
++    db = make_db()
++    before_schema = db["t"].schema
++    with pytest.raises(TransformError):
++        db["t"].transform(drop=["age"])
++    assert db["t"].schema == before_schema
++    assert list(db["t"].rows) == [{"id": 1, "status": "active", "age": 5}]
++
++
++def test_transform_rewrite_respects_literals_functions_collations_casts():
++    db = Database(memory=True)
++    db.execute(
++        "CREATE TABLE t (id INTEGER PRIMARY KEY, "
++        "name TEXT CHECK (name = 'age' AND length(name) > 0 "
++        "AND name COLLATE nocase = 'x' AND CAST(name AS TEXT) <> ''), "
++        "age INTEGER CHECK (CAST(age AS INTEGER) > 0 AND age IN (1, 'age')))"
++    )
++    db["t"].transform(rename={"name": "title", "age": "years"})
++    schema = db["t"].schema
++    assert "title = 'age'" in schema
++    assert "length(title) > 0" in schema
++    assert "title COLLATE nocase = 'x'" in schema
++    assert "CAST(title AS TEXT)" in schema
++    assert "CAST(years AS INTEGER) > 0" in schema
++    assert "years IN (1, 'age')" in schema
++
++
++def test_transform_rewrite_quoted_identifiers():
++    db = Database(memory=True)
++    db.execute(
++        'CREATE TABLE t ("my age" INTEGER CHECK ("my age" >= 0), '
++        "[other col] TEXT CHECK ([other col] <> ''))"
++    )
++    db["t"].insert({"my age": 1, "other col": "x"})
++    db["t"].transform(rename={"my age": "age years", "other col": "other"})
++    assert '"age years" >= 0' in db["t"].schema
++    assert "[other] <> ''" in db["t"].schema
++    assert list(db["t"].rows) == [{"age years": 1, "other": "x"}]
++
++
++def test_transform_preserves_column_comments_on_reorder_and_drop():
++    db = Database(memory=True)
++    db.executescript(
++        "CREATE TABLE t (\n"
++        "  -- comment for id\n"
++        "  id INTEGER PRIMARY KEY, -- trailing id\n"
++        "  -- comment for name\n"
++        "  name TEXT CHECK (length(name) > 0), -- trailing name\n"
++        "  age INTEGER CHECK (age >= 0)\n"
++        ");"
++    )
++    db["t"].insert({"id": 1, "name": "Cleo", "age": 5})
++    db["t"].transform(column_order=["age", "name", "id"])
++    schema = db["t"].schema
++    assert schema.index("-- comment for name") < schema.index('"name"')
++    assert schema.index("-- comment for id") < schema.index('"id"')
++    assert "-- trailing name" in schema
++    assert "-- trailing id" in schema
++
++    db = Database(memory=True)
++    db.executescript(
++        "CREATE TABLE t (\n"
++        "  -- comment for id\n"
++        "  id INTEGER PRIMARY KEY, -- trailing id\n"
++        "  -- comment for name\n"
++        "  name TEXT CHECK (length(name) > 0), -- trailing name\n"
++        "  age INTEGER CHECK (age >= 0)\n"
++        ");"
++    )
++    db["t"].insert({"id": 1, "name": "Cleo", "age": 5})
++    db["t"].transform(drop=["name"])
++    schema = db["t"].schema
++    assert "comment for name" not in schema
++    assert "trailing name" not in schema
++    assert "-- comment for id" in schema
++    assert "-- trailing id" in schema
++    assert list(db["t"].rows) == [{"id": 1, "age": 5}]

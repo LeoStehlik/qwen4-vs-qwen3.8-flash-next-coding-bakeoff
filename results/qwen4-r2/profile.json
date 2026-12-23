@@ -1,0 +1,101 @@
+{
+  "name": "Qwen4 R2",
+  "model": "qwen4-35b-a3b-q8_0",
+  "hardware": "AMD Strix Halo gfx1151",
+  "backend": "HIP",
+  "archive": "skeptikal-strata-v0.2.34-gfx1151-r2-qwen4-q8-bf16.tar.gz",
+  "archive_sha256": "6af0168f51a8eb64ced429a9c73e1562c8436d2491b47d200cd59238161ebdd5",
+  "build_sha256": "0b3c55e344be4833a3773d6460c4d589637500a3d1d9898bc3afe6a4e7eda091",
+  "binary_sha256": "d71f9a5952a5189046d24ea5f4d9a9212bd3afaa38c2c4d2a670e1020f18702d",
+  "engine_source": "027fa4393a3d00d089a2e84ecd2ea1702274fc77",
+  "draft": "MTP",
+  "loop_adapter": false,
+  "worker_limit": 262144,
+  "agent": {
+    "name": "OpenCode",
+    "version": "2.3.2",
+    "mode": "run --standalone --auto",
+    "reasoning_effort": "xhigh",
+    "effort_from": "request",
+    "context_limit": 245760,
+    "output_limit": 32768,
+    "temperature": 0.2,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0,
+    "repeat_penalty": 1,
+    "presence_penalty": 0,
+    "enable_thinking": true,
+    "seed": null
+  },
+  "worker_model": "qwen4-35b-a3b-q8_0",
+  "control_source": "0eff505cfc045fe47ae0cd014275871dea5f9439",
+  "runtime_bundle_sha256": "0f23bf7e320f691dd4f4ddeaebee827f9d7fa456da57318da94502a2ebb18454",
+  "precision": "Q8_0 backbone, BF16 PLE",
+  "kv_dtype": "int8",
+  "mtp_depth": 3,
+  "passes": 1,
+  "bind_change": "Same worker. The launcher binds to the authenticated private router for this bench.",
+  "weights": {
+    "pack/dense.bin": {
+      "bytes": 776098304,
+      "sha256": "592b2e1fe3aca33a22e752fa0634d478d7822959d19b97b07feb6fd2ca3dbd92"
+    },
+    "pack/index.txt": {
+      "bytes": 77056,
+      "sha256": "e0e286ad435fabba6f0cad632e6ed31aa0bd0506930bc4623df618f1285874e2"
+    },
+    "pack/native_experts.txt": {
+      "bytes": 2659,
+      "sha256": "71375247e5a401999e08d42bd8a9402d85b6b8053eeba835ab26d3c338a89d71"
+    },
+    "pack/tokenizer/chat_template.jinja": {
+      "bytes": 11373,
+      "sha256": "50383841da44f207c2963a785171af043576cd160e905140878537cf72dd4e78"
+    },
+    "pack/tokenizer/merges.txt": {
+      "bytes": 3353258,
+      "sha256": "4ba698529766c7a2f5052083ea10cdf2485577f5237a332ee291054eb11e3332"
+    },
+    "pack/tokenizer/token_type.json": {
+      "bytes": 744960,
+      "sha256": "4b6efcb1612066847b5ad7522d44908d311484f022bd521f470daa621c29db36"
+    },
+    "pack/tokenizer/tokenizer.json": {
+      "bytes": 523,
+      "sha256": "c931255288f4b36a41a5dab6e5d764c139fd9b69e29711c6cef1839369b986d2"
+    },
+    "pack/tokenizer/vocab.json": {
+      "bytes": 5737005,
+      "sha256": "4ba64f0332abcfb0b600b7df1537d1e836e68009d5fb7cdb77339738dc6365c4"
+    },
+    "native/trunk40.gguf": {
+      "bytes": 37317581696,
+      "sha256": "ded1eb843f10d516c4f85a9be0784c48c1c0c1fef7cf02bdbc38196ab68270ef"
+    },
+    "ple-gguf/Qwen4-35B-A3B-engram-BF16.gguf_file": {
+      "bytes": 40960917696,
+      "sha256": "a58ad32bc6398722fb79ea3a67f3cce6ac43888cec3842aefd0e10d52016a68f"
+    },
+    "mtp/dense.bin": {
+      "bytes": 67713024,
+      "sha256": "fa66b5de96f09ff0bddf25d37d61f9a8318dee7636433536440d6076d0ef6694"
+    },
+    "mtp/dense.txt": {
+      "bytes": 1634,
+      "sha256": "0783d54a4d1627f8e01e880b65478b6c354c9f4ebb361757ed5e4436f7164197"
+    },
+    "mtp/draft_vocab.bin": {
+      "bytes": 425196,
+      "sha256": "b1e1d3a7a9e4bf862dcd5923ce661fb59bbd07907e594df5cf86a62ac235cb91"
+    },
+    "mtp/experts.bin": {
+      "bytes": 855638016,
+      "sha256": "ce12b1ecc17ca63297eaa2c10a1a64da1393767c07b9e0d59899ddf6638ed512"
+    },
+    "mtp/experts.txt": {
+      "bytes": 86,
+      "sha256": "8765f26a2b1733859fac05904299c432a715c48b655ab78bb5e796bd071cb253"
+    }
+  }
+}

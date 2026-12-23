@@ -1,0 +1,537 @@
+diff --git a/sqlite_utils/db.py b/sqlite_utils/db.py
+index 0a3d7c5..52670cd 100644
+--- a/sqlite_utils/db.py
++++ b/sqlite_utils/db.py
+@@ -4350,6 +4350,20 @@ class Table(Queryable):
+ 
+         extracts = resolve_extracts(extracts)
+ 
++        if upsert:
++            return self._build_upsert_queries_and_params(
++                chunk,
++                all_columns,
++                hash_id,
++                hash_id_columns,
++                pk,
++                not_null,
++                conversions,
++                num_records_processed,
++                extracts,
++                list_mode=list_mode,
++            )
++
+         # Build a row-list ready for executemany-style flattening
+         values = []
+ 
+@@ -4419,100 +4433,246 @@ class Table(Queryable):
+             )
+             return [(sql, flat_params)]
+ 
+-        # Everything from here on is for upsert=True
+-        pk_cols = [pk] if isinstance(pk, str) else list(pk)
+-        # The records may use different casing for the pk columns than pk=
+-        pk_cols = [resolve_casing(c, all_columns) for c in pk_cols]
+-        # Every record must provide a value for every primary key column - a
+-        # NULL primary key never matches ON CONFLICT, so the record would be
+-        # inserted as a brand new row instead of upserted
+-        missing_pk_cols = [c for c in pk_cols if c not in all_columns]
+-        if missing_pk_cols:
+-            raise PrimaryKeyRequired(
+-                "upsert() requires a value for the primary key column{}: {}".format(
+-                    "s" if len(missing_pk_cols) > 1 else "",
+-                    ", ".join(missing_pk_cols),
+-                )
+-            )
+-        pk_indexes = [all_columns.index(c) for c in pk_cols]
+-        for record_values in values:
+-            if any(record_values[i] is None for i in pk_indexes):
+-                raise PrimaryKeyRequired(
+-                    "upsert() requires a value for the primary key column{}: {}".format(
+-                        "s" if len(pk_cols) > 1 else "",
+-                        ", ".join(pk_cols),
++    def _build_upsert_queries_and_params(
++        self,
++        chunk,
++        all_columns,
++        hash_id,
++        hash_id_columns,
++        pk,
++        not_null,
++        conversions,
++        num_records_processed,
++        extracts,
++        list_mode=False,
++    ):
++        """
++        Build upsert queries that update only the fields supplied by each
++        record. Records are processed in input order; a chunk whose records
++        all supply the same columns uses a single multi-row native upsert,
++        otherwise each record gets its own statement.
++        """
++        if hash_id_columns and hash_id is None:
++            hash_id = "id"
++        if pk is None:
++            pk = hash_id
++        if not pk:
++            raise PrimaryKeyRequired("upsert() requires a pk")
++        pk_names = [pk] if isinstance(pk, str) else list(pk)
++        pk_folds = {fold_identifier_case(name) for name in pk_names}
++        conversions = conversions or {}
++
++        def lookup_ci(mapping, name, default=None):
++            if name in mapping:
++                return mapping[name]
++            folded = fold_identifier_case(name)
++            for key, value in mapping.items():
++                if fold_identifier_case(key) == folded:
++                    return value
++            return default
++
++        def conversion_for(column):
++            return lookup_ci(conversions, column, "?")
++
++        def process_value(column, raw_value):
++            value = jsonify_if_needed(raw_value)
++            extract_table = lookup_ci(extracts, column)
++            if extract_table and value is not None:
++                value = self.db.table(extract_table).lookup({"value": value})
++            return value
++
++        # Build per-record (column, value) entries, in supplied order.
++        # Only supplied columns appear; explicit None is kept as None.
++        entries_list: list[list[tuple[str, Any]]] = []
++        if list_mode:
++            header = list(all_columns)
++            if (
++                hash_id
++                and header
++                and fold_identifier_case(header[0]) == fold_identifier_case(hash_id)
++            ):
++                header = header[1:]
++            for row in chunk:
++                row_values = list(row)[: len(header)]
++                entries = [
++                    (column, process_value(column, raw))
++                    for column, raw in zip(header, row_values)
++                ]
++                if hash_id and not any(
++                    fold_identifier_case(k) == fold_identifier_case(hash_id)
++                    for k, _ in entries
++                ):
++                    entries.insert(
++                        0,
++                        (
++                            hash_id,
++                            hash_record(
++                                dict(zip(header, row_values)), hash_id_columns
++                            ),
++                        ),
++                    )
++                entries_list.append(entries)
++        else:
++            for record in chunk:
++                entries = []
++                seen_folds = set()
++                for key, raw_value in record.items():
++                    folded = fold_identifier_case(key)
++                    if folded in seen_folds:
++                        continue
++                    seen_folds.add(folded)
++                    entries.append((key, process_value(key, raw_value)))
++                if hash_id and not any(
++                    fold_identifier_case(k) == fold_identifier_case(hash_id)
++                    for k, _ in entries
++                ):
++                    entries.insert(
++                        0, (hash_id, hash_record(record, hash_id_columns))
+                     )
++                entries_list.append(entries)
++
++        # Validate primary keys for every record before executing anything.
++        # A NULL/missing pk never matches ON CONFLICT.
++        pk_info = []  # per record: (canonical pk columns, pk values)
++        for entries in entries_list:
++            canonical = []
++            values = []
++            for name in pk_names:
++                match = next(
++                    (
++                        (k, v)
++                        for k, v in entries
++                        if fold_identifier_case(k) == fold_identifier_case(name)
++                    ),
++                    None,
+                 )
+-        non_pk_cols = [c for c in all_columns if c not in pk_cols]
+-        conflict_sql = ", ".join(quote_identifier(c) for c in pk_cols)
++                if match is None or match[1] is None:
++                    raise PrimaryKeyRequired(
++                        "upsert() requires a value for the primary key column{}: {}".format(
++                            "s" if len(pk_names) > 1 else "",
++                            ", ".join(pk_names),
++                        )
++                    )
++                canonical.append(match[0])
++                values.append(match[1])
++            pk_info.append((canonical, values))
+ 
+         if self.db.supports_on_conflict and not self.db.use_old_upsert:
+-            if non_pk_cols:
+-                # DO UPDATE
+-                assignments = []
+-                for c in non_pk_cols:
+-                    c_quoted = quote_identifier(c)
+-                    assignments.append(f"{c_quoted} = excluded.{c_quoted}")
+-                do_clause = "DO UPDATE SET " + ", ".join(assignments)
+-            else:
+-                # All columns are in the PK – nothing to update.
+-                do_clause = "DO NOTHING"
+ 
+-            sql = (
+-                f"INSERT INTO {quote_identifier(self.name)} ({columns_sql}) "
+-                f"VALUES {row_placeholders_sql} "
+-                f"ON CONFLICT({conflict_sql}) {do_clause}"
+-            )
+-            return [(sql, flat_params)]
++            def native_sql(columns, rows_values, canonical_pks):
++                columns_sql = ", ".join(quote_identifier(c) for c in columns)
++                placeholder_expr = ", ".join(
++                    conversion_for(c) for c in columns
++                )
++                row_placeholders_sql = ", ".join(
++                    f"({placeholder_expr})" for _ in rows_values
++                )
++                non_pk_cols = [
++                    c
++                    for c in columns
++                    if fold_identifier_case(c) not in pk_folds
++                ]
++                conflict_sql = ", ".join(
++                    quote_identifier(c) for c in canonical_pks
++                )
++                if non_pk_cols:
++                    assignments = [
++                        f"{quote_identifier(c)} = excluded.{quote_identifier(c)}"
++                        for c in non_pk_cols
++                    ]
++                    do_clause = "DO UPDATE SET " + ", ".join(assignments)
++                else:
++                    do_clause = "DO NOTHING"
++                sql = (
++                    f"INSERT INTO {quote_identifier(self.name)} ({columns_sql}) "
++                    f"VALUES {row_placeholders_sql} "
++                    f"ON CONFLICT({conflict_sql}) {do_clause}"
++                )
++                return (
++                    sql,
++                    list(itertools.chain.from_iterable(rows_values)),
++                )
++
++            signatures = [tuple(k for k, _ in entries) for entries in entries_list]
++            if signatures and all(sig == signatures[0] for sig in signatures):
++                # Homogeneous chunk: one efficient multi-row statement.
++                return [
++                    native_sql(
++                        list(signatures[0]),
++                        [[v for _, v in entries] for entries in entries_list],
++                        pk_info[0][0],
++                    )
++                ]
++            return [
++                native_sql(
++                    [k for k, _ in entries],
++                    [[v for _, v in entries]],
++                    canonical,
++                )
++                for entries, (canonical, _) in zip(entries_list, pk_info)
++            ]
+ 
+-        # At this point we need compatibility UPSERT for SQLite < 3.24.0
+-        # (INSERT OR IGNORE + second UPDATE stage)
++        # Compatibility upsert (INSERT OR IGNORE + UPDATE), per record.
++        try:
++            default_folds = {
++                fold_identifier_case(name) for name in self.default_values
++            }
++        except Exception:  # noqa: BLE001 - table may not exist yet
++            default_folds = set()
+         queries_and_params = []
+-        pks = pk_cols
+         self.last_pk = None
+-        for record_values in values:
+-            record = dict(zip(all_columns, record_values))
+-            placeholders = list(pks)
+-            # Need to populate not-null columns too, or INSERT OR IGNORE ignores
+-            # them since it ignores the resulting integrity errors
+-            if not_null:
+-                placeholders.extend(not_null)
++        for entries, (canonical_pks, pk_values) in zip(entries_list, pk_info):
++            non_pk_entries = [
++                (k, v)
++                for k, v in entries
++                if fold_identifier_case(k) not in pk_folds
++            ]
++            # Populate not-null columns omitted by this record with a
++            # placeholder, or INSERT OR IGNORE would ignore the row due to
++            # the NOT NULL violation. Columns with a default need no
++            # placeholder - omitting them lets SQLite apply the default.
++            # Supplied not-null columns are also included as placeholders:
++            # the INSERT must succeed so the UPDATE below can set them.
++            placeholder_cols = [
++                col
++                for col in (not_null or [])
++                if fold_identifier_case(col) not in pk_folds
++                and fold_identifier_case(col) not in default_folds
++            ]
++            insert_cols = list(canonical_pks) + placeholder_cols
+             sql = (
+                 "INSERT OR IGNORE INTO {table}({cols}) VALUES({placeholders});".format(
+                     table=quote_identifier(self.name),
+-                    cols=", ".join([quote_identifier(p) for p in placeholders]),
+-                    placeholders=", ".join(["?" for p in placeholders]),
++                    cols=", ".join(quote_identifier(p) for p in insert_cols),
++                    placeholders=", ".join("?" for _ in insert_cols),
+                 )
+             )
+             queries_and_params.append(
+-                (sql, [record[col] for col in pks] + ["" for _ in (not_null or [])])
++                (sql, list(pk_values) + ["" for _ in placeholder_cols])
+             )
+-            # UPDATE "book" SET "name" = 'Programming' WHERE "id" = 1001;
+-            set_cols = [col for col in all_columns if col not in pks]
+-            if set_cols:
++            if non_pk_entries:
+                 sql2 = "UPDATE {} SET {pairs} WHERE {wheres}".format(
+                     quote_identifier(self.name),
+                     pairs=", ".join(
+                         "{} = {}".format(
+-                            quote_identifier(col), conversions.get(col, "?")
++                            quote_identifier(col), conversion_for(col)
+                         )
+-                        for col in set_cols
++                        for col, _ in non_pk_entries
++                    ),
++                    wheres=" AND ".join(
++                        f"{quote_identifier(pk)} = ?" for pk in canonical_pks
+                     ),
+-                    wheres=" AND ".join(f"{quote_identifier(pk)} = ?" for pk in pks),
+                 )
+                 queries_and_params.append(
+                     (
+                         sql2,
+-                        [record[col] for col in set_cols] + [record[pk] for pk in pks],
++                        [v for _, v in non_pk_entries] + list(pk_values),
+                     )
+                 )
+-            # We can populate .last_pk right here
+             if num_records_processed == 1:
+-                pk_values = tuple(record[pk] for pk in pks)
+-                if len(pk_values) == 1:
+-                    self.last_pk = pk_values[0]
+-                else:
+-                    self.last_pk = pk_values
++                self.last_pk = (
++                    pk_values[0] if len(pk_values) == 1 else tuple(pk_values)
++                )
+         return queries_and_params
+ 
+     def insert_chunk(
+diff --git a/tests/test_upsert.py b/tests/test_upsert.py
+index 8274557..f755e8d 100644
+--- a/tests/test_upsert.py
++++ b/tests/test_upsert.py
+@@ -185,3 +185,194 @@ def test_upsert_compound_primary_key(fresh_db):
+     # .upsert_all() with a single item should set .last_pk
+     table.upsert_all([{"species": "cat", "id": 1, "age": 5}], pk=("species", "id"))
+     assert ("cat", 1) == table.last_pk
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_partial_records_preserve_omitted_fields(use_old_upsert):
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.insert({"id": 1, "name": "Cleo", "age": 5, "city": "NYC"}, pk="id")
++    table.upsert_all(
++        [{"id": 1, "name": "Cleo2"}, {"id": 2, "name": "Bob", "age": 3}], pk="id"
++    )
++    assert list(table.rows_where(order_by="id")) == [
++        {"id": 1, "name": "Cleo2", "age": 5, "city": "NYC"},
++        {"id": 2, "name": "Bob", "age": 3, "city": None},
++    ]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_explicit_none_writes_null_but_omitted_preserved(use_old_upsert):
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.insert({"id": 1, "name": "Cleo", "age": 5, "city": "NYC"}, pk="id")
++    table.upsert_all(
++        [{"id": 1, "age": None}, {"id": 1, "name": "Cleo2"}], pk="id"
++    )
++    assert list(table.rows) == [{"id": 1, "name": "Cleo2", "age": None, "city": "NYC"}]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++@pytest.mark.parametrize("batch_size", (1, 2, 100))
++def test_upsert_all_repeated_pk_applied_in_order_across_batches(
++    use_old_upsert, batch_size
++):
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.insert({"id": 1, "name": "Cleo", "age": 5, "city": "NYC"}, pk="id")
++    table.upsert_all(
++        [
++            {"id": 1, "name": "First"},
++            {"id": 1, "age": 99},
++            {"id": 1, "name": "Last"},
++            {"id": 2, "name": "Bob"},
++        ],
++        pk="id",
++        batch_size=batch_size,
++    )
++    assert list(table.rows_where(order_by="id")) == [
++        {"id": 1, "name": "Last", "age": 99, "city": "NYC"},
++        {"id": 2, "name": "Bob", "age": None, "city": None},
++    ]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_partial_records_from_generator(use_old_upsert):
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.insert({"id": 1, "name": "Cleo", "age": 5}, pk="id")
++
++    def records():
++        yield {"id": 1, "name": "Generator"}
++        yield {"id": 1, "age": 42}
++        yield {"id": 2, "name": "New"}
++
++    table.upsert_all(records(), pk="id")
++    assert list(table.rows_where(order_by="id")) == [
++        {"id": 1, "name": "Generator", "age": 42},
++        {"id": 2, "name": "New", "age": None},
++    ]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_partial_new_row_uses_defaults(use_old_upsert):
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    db["table"].create(
++        {"id": int, "name": str, "status": str, "n": int},
++        pk="id",
++        defaults={"status": "active", "n": 7},
++    )
++    db["table"].upsert_all([{"id": 1, "name": "A"}, {"id": 2, "name": "B", "n": 1}], pk="id")
++    assert list(db["table"].rows_where(order_by="id")) == [
++        {"id": 1, "name": "A", "status": "active", "n": 7},
++        {"id": 2, "name": "B", "status": "active", "n": 1},
++    ]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_partial_composite_pk(use_old_upsert):
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.insert({"species": "dog", "id": 1, "name": "Cleo", "age": 4}, pk=("species", "id"))
++    table.upsert_all(
++        [
++            {"species": "dog", "id": 1, "age": 5},
++            {"species": "cat", "id": 1, "name": "Cat"},
++        ],
++        pk=("species", "id"),
++    )
++    assert list(table.rows_where(order_by="species")) == [
++        {"species": "cat", "id": 1, "name": "Cat", "age": None},
++        {"species": "dog", "id": 1, "name": "Cleo", "age": 5},
++    ]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_partial_hash_id_columns(use_old_upsert):
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.upsert({"a": 1, "b": 2, "c": 3, "d": 9}, hash_id_columns=("a", "b"))
++    table.upsert({"a": 1, "b": 2, "c": 4}, hash_id_columns=("a", "b"))
++    assert list(table.rows) == [
++        {
++            "id": "4acc71e0547112eb432f0a36fb1924c4a738cb49",
++            "a": 1,
++            "b": 2,
++            "c": 4,
++            "d": 9,
++        }
++    ]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_partial_with_conversions(use_old_upsert):
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["prices"]
++    table.insert({"id": 1, "amount": 1000, "note": "original"}, pk="id")
++    table.upsert_all(
++        [{"id": 1, "amount": 12}, {"id": 2, "amount": 20, "note": "new"}],
++        pk="id",
++        conversions={"amount": "? * 100"},
++    )
++    assert list(table.rows_where(order_by="id")) == [
++        {"id": 1, "amount": 1200, "note": "original"},
++        {"id": 2, "amount": 2000, "note": "new"},
++    ]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_pk_only_record_preserves_fields(use_old_upsert):
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++    table = db["table"]
++    table.insert({"id": 1, "name": "Cleo"}, pk="id")
++    table.upsert_all([{"id": 1}, {"id": 2}], pk="id")
++    assert list(table.rows_where(order_by="id")) == [
++        {"id": 1, "name": "Cleo"},
++        {"id": 2, "name": None},
++    ]
++
++
++@pytest.mark.parametrize("use_old_upsert", (False, True))
++def test_upsert_all_list_mode_short_row_preserves_omitted(use_old_upsert):
++    db = Database(memory=True, use_old_upsert=use_old_upsert)
++
++    def initial():
++        yield ["id", "name", "value"]
++        yield [1, "Alice", 100]
++        yield [2, "Bob", 200]
++
++    db["data"].insert_all(initial(), pk="id")
++
++    def upsert_data():
++        yield ["id", "name", "value"]
++        yield [1, "Alice"]
++        yield [3, "Charlie", 300]
++
++    db["data"].upsert_all(upsert_data(), pk="id")
++    assert list(db["data"].rows_where(order_by="id")) == [
++        {"id": 1, "name": "Alice", "value": 100},
++        {"id": 2, "name": "Bob", "value": 200},
++        {"id": 3, "name": "Charlie", "value": 300},
++    ]
++
++
++def test_upsert_all_homogeneous_native_chunk_is_single_statement():
++    db = Database(memory=True)
++    table = db["table"]
++    table.create({"id": int, "name": str, "age": int}, pk="id")
++    queries = table.build_insert_queries_and_params(
++        {},
++        [{"id": 1, "name": "A", "age": 1}, {"id": 2, "name": "B", "age": 2}],
++        ["id", "name", "age"],
++        None,
++        None,
++        True,
++        "id",
++        None,
++        {},
++        2,
++        False,
++        False,
++    )
++    assert len(queries) == 1
++    assert queries[0][1] == [1, "A", 1, 2, "B", 2]

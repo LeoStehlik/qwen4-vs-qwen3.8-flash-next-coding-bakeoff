@@ -1,6 +1,14 @@
-# Qwen4 vs Qwen3.8 Flash-Next on real coding tasks
+# Qwen4, Qwen3.8 Flash-Next and Muse Glimmer on real coding tasks
 
-**Two-pass Flash-Next was the better OpenCode coding agent on these two tickets. Qwen4 produced the better batching implementation.** On a single 128 GB AMD Strix Halo machine, Flash-Next finished a SQLite data-loss fix and a schema feature in **47m 19s combined**. Qwen4 solved the data-loss ticket in 24m 59s. After one hour on the feature, it could inspect a constraint but could still lose that constraint when rebuilding the table.
+## December 23 · Two SQLite patches and one blind PR review
+
+**Glimmer R5 was fastest on the two SQLite tasks and the only one to vote Block.** Each build scored 27/29. Glimmer finished the coding in 38m52s, corrected Flash-Next two-pass R2 in 50m10s and Qwen4 R2 in 1h50m36s. Qwen4 batched 200 updates in two statements and preserved repeated-key order, but an audit trigger caught a duplicate update on retry. All three reviewers missed both deadlocks. Glimmer’s review included a manual cleanup of a stalled test process with the clock running.
+
+[All nine runs, timers, SQL traces and review findings](docs/glimmer-r5-qwen4-r2.md) · [Rebuild the tables](scripts/compare_strata.py)
+
+## Original Qwen4 and Flash-Next comparison
+
+**In the original comparison, two-pass Flash-Next was the better OpenCode coding agent on these two tickets. Qwen4 produced the better batching implementation.** On a single 128 GB AMD Strix Halo machine, Flash-Next finished a SQLite data-loss fix and a schema feature in **47m 19s combined**. Qwen4 solved the data-loss ticket in 24m 59s. After one hour on the feature, it could inspect a constraint but could still lose that constraint when rebuilding the table.
 
 This experiment scores code that runs. Each model received the same two independent tickets from Simon Willison’s `sqlite-utils`, a fresh checkout for each attempt, and one hour per ticket. The held-out tests ran after the agent stopped. [Bulk-update work upstream](https://github.com/simonw/sqlite-utils/pull/970) · [Schema feature upstream](https://github.com/simonw/sqlite-utils/pull/835)
 

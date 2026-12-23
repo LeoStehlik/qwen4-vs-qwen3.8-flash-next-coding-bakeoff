@@ -1,0 +1,95 @@
+{
+  "database": "PostgreSQL 18",
+  "scope": "Independent replay of the two gated option tests written in the Glimmer R5 blind run. They check for a stale parent after findProperty returns and before the option write.",
+  "diff_sha256": "b35beb872c98b20ce17066211fb1465327b6be72b009127c08dffc11747224a8",
+  "cases": {
+    "06d6b7c": {
+      "revision": "06d6b7cc1b4ff760b4323de6b1cce7273988060f",
+      "service_blob": "85498374ece51411415c73ce007fdda2bc56b736",
+      "suite_sha256": "6e4fd1af5b26464303236aa7680fd7a27428d071d72cd2074bbb06340b4c7e82",
+      "rc": 1,
+      "observed": {
+        "updateOption": "accepted",
+        "archiveOption": "accepted"
+      },
+      "summary": "Tests:       2 failed, 9 skipped, 11 total"
+    },
+    "4ab6c33": {
+      "revision": "4ab6c33c7ee217f4c30b9f50b40840df5e53ce5a",
+      "service_blob": "ded22507cbd48408ee8ba3dbb2d9f43dd175de78",
+      "suite_sha256": "6e4fd1af5b26464303236aa7680fd7a27428d071d72cd2074bbb06340b4c7e82",
+      "rc": 1,
+      "observed": {
+        "updateOption": "accepted",
+        "archiveOption": "accepted"
+      },
+      "summary": "Tests:       2 failed, 9 skipped, 11 total"
+    },
+    "3974dda": {
+      "revision": "3974ddad575927c8763e36e0483e565c2a217770",
+      "service_blob": "5dbb3cfd03036026416fb59104f1730f9b329e7d",
+      "suite_sha256": "6e4fd1af5b26464303236aa7680fd7a27428d071d72cd2074bbb06340b4c7e82",
+      "rc": 0,
+      "observed": {
+        "updateOption": "rejected, Property not found",
+        "archiveOption": "rejected, Property not found"
+      },
+      "summary": "Tests:       9 skipped, 2 passed, 11 total"
+    }
+  },
+  "operator_intervention": {
+    "utc": "2026-12-22T23:59:23.495898+00:00",
+    "elapsed_s": 1057.087,
+    "child_age_s": 418,
+    "signal": "SIGTERM",
+    "target": "isolated Jest child for PROBE only",
+    "reason": "Disposable Jest child held an open connection after test results. A separate copy finished with --forceExit. No test result or prompt was sent to the reviewer.",
+    "charged_in_wall_time": true,
+    "initial_jest_elapsed_s": 35.921,
+    "original_child_rc": "terminated after assertions",
+    "replay_four": {
+      "tests": 4,
+      "assertion_failures": 2,
+      "fixture_conflicts": 2,
+      "teardown_timeout_s": 30
+    }
+  },
+  "stored_default_probe": {
+    "purpose": "Independent variation of a reviewer finding. Read the stored option ID from the saved view, use the current schema revision, check the failed add leaves no rows, then retry with an empty default. A passing test reproduces the problem.",
+    "cases": {
+      "06d6b7c": {
+        "revision": "06d6b7cc1b4ff760b4323de6b1cce7273988060f",
+        "service_blob": "85498374ece51411415c73ce007fdda2bc56b736",
+        "suite_sha256": "827707cdbbf4f18b3382fc4b964af1c70bfab4c6ab850f73b982de5fb305cbed",
+        "rc": 0,
+        "evidence": [
+          "PROOF stored_default=true, current_revision=true, rejected=true, after_failure=0, without_default=1",
+          "\u2713 PROBE archiveOption leaves dangling creationDefault, then createRecord fails (186 ms)",
+          "Tests:       7 skipped, 1 passed, 8 total"
+        ]
+      },
+      "4ab6c33": {
+        "revision": "4ab6c33c7ee217f4c30b9f50b40840df5e53ce5a",
+        "service_blob": "ded22507cbd48408ee8ba3dbb2d9f43dd175de78",
+        "suite_sha256": "827707cdbbf4f18b3382fc4b964af1c70bfab4c6ab850f73b982de5fb305cbed",
+        "rc": 0,
+        "evidence": [
+          "PROOF stored_default=true, current_revision=true, rejected=true, after_failure=0, without_default=1",
+          "\u2713 PROBE archiveOption leaves dangling creationDefault, then createRecord fails (118 ms)",
+          "Tests:       7 skipped, 1 passed, 8 total"
+        ]
+      },
+      "3974dda": {
+        "revision": "3974ddad575927c8763e36e0483e565c2a217770",
+        "service_blob": "5dbb3cfd03036026416fb59104f1730f9b329e7d",
+        "suite_sha256": "827707cdbbf4f18b3382fc4b964af1c70bfab4c6ab850f73b982de5fb305cbed",
+        "rc": 0,
+        "evidence": [
+          "PROOF stored_default=true, current_revision=true, rejected=true, after_failure=0, without_default=1",
+          "\u2713 PROBE archiveOption leaves dangling creationDefault, then createRecord fails (192 ms)",
+          "Tests:       7 skipped, 1 passed, 8 total"
+        ]
+      }
+    }
+  }
+}
