@@ -1,0 +1,3 @@
+# The offline report verifies SHA-256 digests of these exact bytes.
+repairs/*.diff text eol=lf
+workflow.txt text eol=lf

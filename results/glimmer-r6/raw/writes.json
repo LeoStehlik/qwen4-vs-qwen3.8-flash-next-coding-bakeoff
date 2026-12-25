@@ -1,0 +1,390 @@
+{
+  "old5": {
+    "sqlite": "3.46.1",
+    "tests": [
+      {
+        "limit": 6,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      },
+      {
+        "limit": 7,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      },
+      {
+        "limit": 8,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      }
+    ],
+    "base": "8c3da23ae856055a67bb5325364e52fde8074ec4",
+    "hash": "28d55965aa4cc76da8c718a8b61522597a74a9ec08e7fdbfbc822947bf79f524"
+  },
+  "old6": {
+    "sqlite": "3.46.1",
+    "tests": [
+      {
+        "limit": 6,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 8, "error": "too many SQL variables"},
+          {"variables": 2, "changed": 1},
+          {"variables": 4, "changed": 2},
+          {"variables": 4, "changed": 2},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 0, 1, 2, 3, 4, 5, 5],
+        "payload_correct": true,
+        "writes_correct": false
+      },
+      {
+        "limit": 7,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 8, "error": "too many SQL variables"},
+          {"variables": 2, "changed": 1},
+          {"variables": 4, "changed": 2},
+          {"variables": 4, "changed": 2},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 0, 1, 2, 3, 4, 5, 5],
+        "payload_correct": true,
+        "writes_correct": false
+      },
+      {
+        "limit": 8,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 8, "changed": 4},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      }
+    ],
+    "base": "8c3da23ae856055a67bb5325364e52fde8074ec4",
+    "hash": "f7a643f2ece674501710b8c91302d8d4c15dddea0a47250dad9aa6da4876865d"
+  },
+  "g6": {
+    "sqlite": "3.46.1",
+    "tests": [
+      {
+        "limit": 6,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      },
+      {
+        "limit": 7,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      },
+      {
+        "limit": 8,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      }
+    ],
+    "base": "8c3da23ae856055a67bb5325364e52fde8074ec4",
+    "hash": "14c216f873357d9d369fe4c2e7e38079d52ec78456fd7c72671f9bd673a7e791"
+  },
+  "long": {
+    "sqlite": "3.46.1",
+    "tests": [
+      {
+        "limit": 6,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 8, "error": "too many SQL variables"},
+          {"variables": 2, "changed": 1},
+          {"variables": 4, "changed": 2},
+          {"variables": 4, "changed": 2},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 0, 1, 2, 3, 4, 5, 5],
+        "payload_correct": true,
+        "writes_correct": false
+      },
+      {
+        "limit": 7,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 8, "error": "too many SQL variables"},
+          {"variables": 2, "changed": 1},
+          {"variables": 4, "changed": 2},
+          {"variables": 4, "changed": 2},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 0, 1, 2, 3, 4, 5, 5],
+        "payload_correct": true,
+        "writes_correct": false
+      },
+      {
+        "limit": 8,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 8, "changed": 4},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      }
+    ],
+    "base": "8c3da23ae856055a67bb5325364e52fde8074ec4",
+    "hash": "9bca5d9eef3cf2d2c9843b3241f3b84766118f68adbcc9c81a9f661a3b41b2de"
+  },
+  "g5": {
+    "sqlite": "3.46.1",
+    "tests": [
+      {
+        "limit": 6,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      },
+      {
+        "limit": 7,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      },
+      {
+        "limit": 8,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      }
+    ],
+    "base": "8c3da23ae856055a67bb5325364e52fde8074ec4",
+    "hash": "4869103301da0703f7634eec6458f6426309baef363bf9abf16819a5d4ca20b7"
+  },
+  "truth": {
+    "sqlite": "3.46.1",
+    "tests": [
+      {
+        "limit": 6,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      },
+      {
+        "limit": 7,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      },
+      {
+        "limit": 8,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      }
+    ],
+    "base": "8c3da23ae856055a67bb5325364e52fde8074ec4",
+    "hash": "b7cce226c066c65724365f45de8f35ac329423478b247e0da503191aeb6dee79"
+  },
+  "pack": {
+    "sqlite": "3.46.1",
+    "tests": [
+      {
+        "limit": 6,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 8, "error": "too many SQL variables"},
+          {"variables": 2, "changed": 1},
+          {"variables": 4, "changed": 2},
+          {"variables": 4, "changed": 2},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 0, 1, 2, 3, 4, 5, 5],
+        "payload_correct": true,
+        "writes_correct": false
+      },
+      {
+        "limit": 7,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 8, "error": "too many SQL variables"},
+          {"variables": 2, "changed": 1},
+          {"variables": 4, "changed": 2},
+          {"variables": 4, "changed": 2},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 0, 1, 2, 3, 4, 5, 5],
+        "payload_correct": true,
+        "writes_correct": false
+      },
+      {
+        "limit": 8,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 8, "changed": 4},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      }
+    ],
+    "base": "8c3da23ae856055a67bb5325364e52fde8074ec4",
+    "hash": "4b3212e5d54ee72fb130bfc0583e88e43697f74428270d78aeddf413a14975f2"
+  },
+  "prove": {
+    "sqlite": "3.46.1",
+    "tests": [
+      {
+        "limit": 6,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 8, "error": "too many SQL variables"},
+          {"variables": 2, "changed": 1},
+          {"variables": 4, "changed": 2},
+          {"variables": 4, "changed": 2},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 0, 1, 2, 3, 4, 5, 5],
+        "payload_correct": true,
+        "writes_correct": false
+      },
+      {
+        "limit": 7,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 8, "error": "too many SQL variables"},
+          {"variables": 2, "changed": 1},
+          {"variables": 4, "changed": 2},
+          {"variables": 4, "changed": 2},
+          {"variables": 2, "changed": 1},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 0, 1, 2, 3, 4, 5, 5],
+        "payload_correct": true,
+        "writes_correct": false
+      },
+      {
+        "limit": 8,
+        "attempts": [
+          {"variables": 2, "changed": 1},
+          {"variables": 8, "changed": 4},
+          {"variables": 2, "changed": 1}
+        ],
+        "order": [0, 1, 2, 3, 4, 5],
+        "payload_correct": true,
+        "writes_correct": true
+      }
+    ],
+    "base": "8c3da23ae856055a67bb5325364e52fde8074ec4",
+    "hash": "e070deed8ce8c1cbb74285b1d6ba6af3ef89cb2293b7ca94185ef067d8316d42"
+  }
+}

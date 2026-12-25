@@ -1,0 +1,243 @@
+diff --git a/sqlite_utils/db.py b/sqlite_utils/db.py
+index 0a3d7c5..365678f 100644
+--- a/sqlite_utils/db.py
++++ b/sqlite_utils/db.py
+@@ -4305,6 +4305,217 @@ class Table(Queryable):
+                 self.transform(drop=(column,))
+         return self
+ 
++    def _build_upsert_queries_and_params(
++        self,
++        extracts,
++        chunk,
++        all_columns,
++        hash_id,
++        hash_id_columns,
++        pk,
++        not_null,
++        conversions,
++        num_records_processed,
++        list_mode=False,
++    ):
++        """
++        Build queries for an upsert where each record may supply a
++        different subset of columns. Records are grouped into maximal
++        consecutive runs with the same set of supplied columns (so a
++        homogeneous batch still becomes a single multi-row INSERT for
++        the native backend, while heterogeneous records are applied in
++        input order, each updating only its supplied fields).
++        """
++        if pk:
++            pk_cols_raw = [pk] if isinstance(pk, str) else list(pk)
++        elif hash_id:
++            pk_cols_raw = [hash_id]
++        else:
++            raise PrimaryKeyRequired("upsert() requires a pk")
++
++        def _find_key(record, name):
++            if name in record:
++                return name
++            folded = fold_identifier_case(name)
++            for key in record:
++                if fold_identifier_case(key) == folded:
++                    return key
++            return None
++
++        # Split chunk into consecutive runs with identical supplied-key sets
++        runs: list[dict[str, Any]] = []
++        for record in chunk:
++            if list_mode:
++                effective_len = min(len(record), len(all_columns))
++                signature = effective_len
++                canonical = list(all_columns[:effective_len])
++            else:
++                effective = list(record.keys())
++                if hash_id and _find_key(record, hash_id) is None:
++                    effective = [hash_id] + effective
++                signature = tuple(
++                    sorted(fold_identifier_case(key) for key in effective)
++                )
++                canonical = effective
++            if runs and runs[-1]["signature"] == signature:
++                runs[-1]["records"].append(record)
++            else:
++                runs.append(
++                    {"signature": signature, "columns": canonical, "records": [record]}
++                )
++
++        queries_and_params: list[tuple[str, list[Any]]] = []
++        is_native = self.db.supports_on_conflict and not self.db.use_old_upsert
++        if not is_native:
++            self.last_pk = None
++
++        for run in runs:
++            canonical = run["columns"]
++            if not canonical:
++                raise PrimaryKeyRequired(
++                    "upsert() requires a value for the primary key - "
++                    "an empty record cannot be upserted"
++                )
++            pk_cols = [resolve_casing(c, canonical) for c in pk_cols_raw]
++            pk_folded = {fold_identifier_case(c) for c in pk_cols}
++            canonical_folded = {fold_identifier_case(c) for c in canonical}
++            if any(fold_identifier_case(c) not in canonical_folded for c in pk_cols_raw):
++                raise PrimaryKeyRequired(
++                    "upsert() requires a value for the primary key column{}: {}".format(
++                        "s" if len(pk_cols_raw) > 1 else "",
++                        ", ".join(pk_cols_raw),
++                    )
++                )
++            pk_indexes = [canonical.index(c) for c in pk_cols]
++
++            # Build values aligned to this run's canonical columns only
++            values: list[list[Any]] = []
++            for record in run["records"]:
++                row_values: list[Any] = []
++                if list_mode:
++                    for i, col in enumerate(canonical):
++                        value = jsonify_if_needed(record[i])
++                        if col in extracts and value is not None:
++                            value = self.db.table(extracts[col]).lookup(
++                                {"value": value}
++                            )
++                        row_values.append(value)
++                else:
++                    for col in canonical:
++                        matched = _find_key(record, col)
++                        if matched is not None:
++                            raw = record[matched]
++                        elif hash_id and fold_identifier_case(col) == fold_identifier_case(
++                            hash_id
++                        ):
++                            raw = hash_record(record, hash_id_columns)
++                        else:
++                            raw = None
++                        value = jsonify_if_needed(raw)
++                        extract_key = None
++                        if col in extracts:
++                            extract_key = col
++                        elif matched is not None and matched in extracts:
++                            extract_key = matched
++                        if extract_key is not None and value is not None:
++                            value = self.db.table(extracts[extract_key]).lookup(
++                                {"value": value}
++                            )
++                        row_values.append(value)
++                values.append(row_values)
++
++            for row_values in values:
++                if any(row_values[i] is None for i in pk_indexes):
++                    raise PrimaryKeyRequired(
++                        "upsert() requires a value for the primary key column{}: {}".format(
++                            "s" if len(pk_cols) > 1 else "",
++                            ", ".join(pk_cols),
++                        )
++                    )
++
++            if is_native:
++                columns_sql = ", ".join(quote_identifier(c) for c in canonical)
++                placeholder_expr = ", ".join(
++                    conversions.get(c, "?") for c in canonical
++                )
++                row_placeholders_sql = ", ".join(
++                    f"({placeholder_expr})" for _ in values
++                )
++                flat_params = list(itertools.chain.from_iterable(values))
++                non_pk_cols = [
++                    c
++                    for c in canonical
++                    if fold_identifier_case(c) not in pk_folded
++                ]
++                if non_pk_cols:
++                    assignments = ", ".join(
++                        f"{quote_identifier(c)} = excluded.{quote_identifier(c)}"
++                        for c in non_pk_cols
++                    )
++                    do_clause = "DO UPDATE SET " + assignments
++                else:
++                    do_clause = "DO NOTHING"
++                conflict_sql = ", ".join(quote_identifier(c) for c in pk_cols)
++                sql = (
++                    f"INSERT INTO {quote_identifier(self.name)} ({columns_sql}) "
++                    f"VALUES {row_placeholders_sql} "
++                    f"ON CONFLICT({conflict_sql}) {do_clause}"
++                )
++                queries_and_params.append((sql, flat_params))
++            else:
++                for row_values in values:
++                    record_dict = dict(zip(canonical, row_values))
++                    placeholders = list(pk_cols)
++                    params: list[Any] = [record_dict[c] for c in pk_cols]
++                    if not_null:
++                        for nn in not_null:
++                            if fold_identifier_case(nn) in pk_folded:
++                                continue
++                            placeholders.append(nn)
++                            params.append("")
++                    sql = (
++                        "INSERT OR IGNORE INTO {table}({cols}) VALUES({placeholders});".format(
++                            table=quote_identifier(self.name),
++                            cols=", ".join(
++                                quote_identifier(p) for p in placeholders
++                            ),
++                            placeholders=", ".join(["?" for p in placeholders]),
++                        )
++                    )
++                    queries_and_params.append((sql, params))
++                    set_cols = [
++                        c
++                        for c in canonical
++                        if fold_identifier_case(c) not in pk_folded
++                    ]
++                    if set_cols:
++                        sql2 = "UPDATE {} SET {pairs} WHERE {wheres}".format(
++                            quote_identifier(self.name),
++                            pairs=", ".join(
++                                "{} = {}".format(
++                                    quote_identifier(col),
++                                    conversions.get(col, "?"),
++                                )
++                                for col in set_cols
++                            ),
++                            wheres=" AND ".join(
++                                f"{quote_identifier(pk)} = ?" for pk in pk_cols
++                            ),
++                        )
++                        queries_and_params.append(
++                            (
++                                sql2,
++                                [record_dict[col] for col in set_cols]
++                                + [record_dict[pk] for pk in pk_cols],
++                            )
++                        )
++                    if num_records_processed == 1:
++                        pk_values = tuple(record_dict[pk] for pk in pk_cols)
++                        self.last_pk = (
++                            pk_values[0] if len(pk_values) == 1 else pk_values
++                        )
++        return queries_and_params
++
+     def build_insert_queries_and_params(
+         self,
+         extracts,
+@@ -4350,6 +4561,20 @@ class Table(Queryable):
+ 
+         extracts = resolve_extracts(extracts)
+ 
++        if upsert and not replace and not (list_mode and hash_id):
++            return self._build_upsert_queries_and_params(
++                extracts,
++                chunk,
++                all_columns,
++                hash_id,
++                hash_id_columns,
++                pk,
++                not_null,
++                conversions,
++                num_records_processed,
++                list_mode=list_mode,
++            )
++
+         # Build a row-list ready for executemany-style flattening
+         values = []
+ 

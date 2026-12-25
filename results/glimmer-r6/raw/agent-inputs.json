@@ -1,0 +1,39 @@
+{
+  "g5": {
+    "tree": "1dfe704c1687566e1c8554235573c1dcbbcaae3e",
+    "head": "db29e1c1f99c05d019c6ca1cc036b03b6b8c8627",
+    "timestamp": 1798144545,
+    "first_six": [
+      [839160936, "131fa1d0c878e66e18d4584a5f3032df4880dccb1979d8be52b594940432eabe", 7564, 208],
+      [1766453791, "f94eb594540268087b4cdab6ef0d3b439f28431b8df1e1546738a36c7a18d628", 7850, 149],
+      [238207225, "c494e61cb88cc4eb37196d1f8d32da305417b33046a69757fc374d31b41b5b65", 8475, 122],
+      [1187466866, "00dd6957b16f059a66a5df04b50cbe7e789f0f73d3c9845fe42ab2003605a173", 11101, 77],
+      [1023508333, "74414ed7d7f54a829d5680115d8ba9aa81cd2f5cf73f45e0d1d89d3d680241ce", 21705, 89],
+      [1247552546, "f09ab085ebc59fedeb4b19c6953ed0443d394334677a5e28ded472a4b5dc8766", 24220, 421]
+    ]
+  },
+  "g6": {
+    "tree": "1dfe704c1687566e1c8554235573c1dcbbcaae3e",
+    "head": "cbddeacc9cf10b3ebdd3eebc7f4b7a8f5c666138",
+    "timestamp": 1798120860,
+    "first_six": [
+      [839160936, "131fa1d0c878e66e18d4584a5f3032df4880dccb1979d8be52b594940432eabe", 7564, 208],
+      [1766453791, "7461bfdc7cd4e749e299d76e8c3c4f60898eeb92606c6500505b96839701fd85", 7850, 149],
+      [238207225, "3d58da6aa64b07fa72a6e2918c2fde95d4cf9cd2f94ee8603d6de5885e2f780e", 8474, 122],
+      [1187466866, "c5523a68b42a133420a42472d1d7ab10c273dafb5a2a6a54999eff056821b562", 11100, 77],
+      [1023508333, "43f5dc63ee8518f40ebb539f6d4fd54039f0a870e11f723e19f939718d79964b", 21704, 90],
+      [1247552546, "13d8b79f75c5aa59c70c579fa0a23047b0ce57267033b853ab03f859d9c6a3ef", 24220, 1499]
+    ]
+  },
+  "tools": [
+    {"ordinal": 1, "same_step": true, "same_tool": true, "same_result": true, "same_input": true},
+    {"ordinal": 2, "same_step": true, "same_tool": true, "same_result": true, "same_input": true},
+    {"ordinal": 3, "same_step": true, "same_tool": true, "same_result": false, "kind": "glob", "same_paths": true, "paths": 52, "different_positions": 50, "same_input": true},
+    {"ordinal": 4, "same_step": true, "same_tool": true, "same_result": false, "kind": "log", "only_short_id": true, "same_input": true},
+    {"ordinal": 5, "same_step": true, "same_tool": true, "same_result": true, "same_input": true},
+    {"ordinal": 6, "same_step": true, "same_tool": true, "same_result": true, "same_input": true},
+    {"ordinal": 7, "same_step": true, "same_tool": true, "same_result": true, "same_input": true},
+    {"ordinal": 8, "same_step": true, "same_tool": true, "same_result": true, "same_input": true},
+    {"ordinal": 9, "same_step": true, "same_tool": true, "same_result": false, "same_input": false}
+  ]
+}

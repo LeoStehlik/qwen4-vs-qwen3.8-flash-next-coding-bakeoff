@@ -1,0 +1,213 @@
+[
+  {
+    "schema": "plain",
+    "input": "true",
+    "want": "true",
+    "output": "true",
+    "passed": true
+  },
+  {
+    "schema": "plain",
+    "input": "false",
+    "want": "false",
+    "output": "false",
+    "passed": true
+  },
+  {
+    "schema": "plain",
+    "input": "123",
+    "want": "123",
+    "output": "123",
+    "passed": true
+  },
+  {
+    "schema": "plain",
+    "input": "{\"team\":\"red\"}",
+    "want": "{\"team\":\"red\"}",
+    "output": "{\"team\":\"red\"}",
+    "passed": true
+  },
+  {
+    "schema": "plain",
+    "input": "[1,2]",
+    "want": "[1,2]",
+    "output": "[1,2]",
+    "passed": true
+  },
+  {
+    "schema": "plain",
+    "input": "Brandys",
+    "want": "Brandys",
+    "output": "Brandys",
+    "passed": true
+  },
+  {
+    "schema": "plain",
+    "input": "null",
+    "want": "null",
+    "output": "null",
+    "passed": true
+  },
+  {
+    "schema": "nullable",
+    "input": "true",
+    "want": "true",
+    "output": true,
+    "passed": false
+  },
+  {
+    "schema": "nullable",
+    "input": "false",
+    "want": "false",
+    "output": false,
+    "passed": false
+  },
+  {
+    "schema": "nullable",
+    "input": "123",
+    "want": "123",
+    "output": 123,
+    "passed": false
+  },
+  {
+    "schema": "nullable",
+    "input": "{\"team\":\"red\"}",
+    "want": "{\"team\":\"red\"}",
+    "output": {
+      "team": "red"
+    },
+    "passed": false
+  },
+  {
+    "schema": "nullable",
+    "input": "[1,2]",
+    "want": "[1,2]",
+    "output": [
+      1,
+      2
+    ],
+    "passed": false
+  },
+  {
+    "schema": "nullable",
+    "input": "Brandys",
+    "want": "Brandys",
+    "output": "Brandys",
+    "passed": true
+  },
+  {
+    "schema": "nullable",
+    "input": "null",
+    "want": null,
+    "output": null,
+    "passed": true
+  },
+  {
+    "schema": "anyOf",
+    "input": "true",
+    "want": "true",
+    "output": true,
+    "passed": false
+  },
+  {
+    "schema": "anyOf",
+    "input": "false",
+    "want": "false",
+    "output": false,
+    "passed": false
+  },
+  {
+    "schema": "anyOf",
+    "input": "123",
+    "want": "123",
+    "output": 123,
+    "passed": false
+  },
+  {
+    "schema": "anyOf",
+    "input": "{\"team\":\"red\"}",
+    "want": "{\"team\":\"red\"}",
+    "output": {
+      "team": "red"
+    },
+    "passed": false
+  },
+  {
+    "schema": "anyOf",
+    "input": "[1,2]",
+    "want": "[1,2]",
+    "output": [
+      1,
+      2
+    ],
+    "passed": false
+  },
+  {
+    "schema": "anyOf",
+    "input": "Brandys",
+    "want": "Brandys",
+    "output": "Brandys",
+    "passed": true
+  },
+  {
+    "schema": "anyOf",
+    "input": "null",
+    "want": null,
+    "output": null,
+    "passed": true
+  },
+  {
+    "schema": "oneOf",
+    "input": "true",
+    "want": "true",
+    "output": true,
+    "passed": false
+  },
+  {
+    "schema": "oneOf",
+    "input": "false",
+    "want": "false",
+    "output": false,
+    "passed": false
+  },
+  {
+    "schema": "oneOf",
+    "input": "123",
+    "want": "123",
+    "output": 123,
+    "passed": false
+  },
+  {
+    "schema": "oneOf",
+    "input": "{\"team\":\"red\"}",
+    "want": "{\"team\":\"red\"}",
+    "output": {
+      "team": "red"
+    },
+    "passed": false
+  },
+  {
+    "schema": "oneOf",
+    "input": "[1,2]",
+    "want": "[1,2]",
+    "output": [
+      1,
+      2
+    ],
+    "passed": false
+  },
+  {
+    "schema": "oneOf",
+    "input": "Brandys",
+    "want": "Brandys",
+    "output": "Brandys",
+    "passed": true
+  },
+  {
+    "schema": "oneOf",
+    "input": "null",
+    "want": null,
+    "output": null,
+    "passed": true
+  }
+]

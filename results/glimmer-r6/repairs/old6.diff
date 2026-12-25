@@ -1,0 +1,27 @@
+--- a/sqlite_utils/db.py
++++ b/sqlite_utils/db.py
+@@ -4345,2 +4345,8 @@
+         # Split chunk into consecutive runs with identical supplied-key sets
++        # Bound each consecutive group before issuing any writes.
++        variable_limit = (
++            self.db.conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER)
++            if hasattr(self.db.conn, "getlimit")
++            else SQLITE_MAX_VARS
++        )
+         runs: list[dict[str, Any]] = []
+@@ -4359,3 +4365,7 @@
+                 canonical = effective
+-            if runs and runs[-1]["signature"] == signature:
++            if (
++                runs
++                and runs[-1]["signature"] == signature
++                and (len(runs[-1]["records"]) + 1) * len(canonical) <= variable_limit
++            ):
+                 runs[-1]["records"].append(record)
+@@ -4785,2 +4795,6 @@
+                     elif e.args[0] == "too many SQL variables":
++                        # A single row cannot be split. For a multi-statement plan
++                        # replaying the input would duplicate earlier writes.
++                        if len(chunk) < 2 or len(queries_and_params) != 1:
++                            raise
+                         first_half = chunk[: len(chunk) // 2]

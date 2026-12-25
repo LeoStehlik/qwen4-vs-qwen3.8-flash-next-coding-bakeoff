@@ -1,0 +1,25 @@
+{
+  "tokenizer": "c9dbee66967b58f31a7c27f723c3760da3526ccd0427578e8905b0abb0031c4d",
+  "template": "ea996e9c9830d740c1527fbd51a3dd88ef2633bbfce9a6e969b2d617af5f5be3",
+  "special": 2048,
+  "splits": 60089,
+  "roles": {
+    "system": {
+      "tested": 8,
+      "vendor_changed": 7
+    },
+    "user": {
+      "tested": 8,
+      "vendor_changed": 7
+    },
+    "assistant": {
+      "tested": 8,
+      "vendor_changed": 7
+    },
+    "tool": {
+      "tested": 8,
+      "vendor_changed": 7
+    }
+  },
+  "media": 6
+}

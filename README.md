@@ -1,5 +1,11 @@
 # Qwen4, Qwen3.8 Flash-Next and Muse Glimmer on real coding tasks
 
+## December 25 · Glimmer R5 versus R6
+
+**10.4% faster at decoding the same OpenCode sequence. Just 7.3 seconds saved across two independent coding tickets.** The original R6 upsert passed 14/14 and stored the right final values in all 104 follow-up examples. In 52 it repeated writes. Given identical inputs from another failing run, R5 wrote the same faulty code. We are keeping R5 and the server fixes separately.
+
+[Read the investigation and the release decision](docs/glimmer-r5-r6.md) · [23 completed sessions](docs/glimmer-r5-r6.md#the-complete-run-log) · [Reproduce the SQL results](docs/glimmer-r5-r6.md#check-the-numbers-and-run-the-sql)
+
 ## December 23 · Two SQLite patches and one blind PR review
 
 **Glimmer R5 was fastest on the two SQLite tasks and the only one to vote Block.** Each build scored 27/29. Glimmer finished the coding in 38m52s, corrected Flash-Next two-pass R2 in 50m10s and Qwen4 R2 in 1h50m36s. Qwen4 batched 200 updates in two statements and preserved repeated-key order, but an audit trigger caught a duplicate update on retry. All three reviewers missed both deadlocks. Glimmer’s review included a manual cleanup of a stalled test process with the clock running.

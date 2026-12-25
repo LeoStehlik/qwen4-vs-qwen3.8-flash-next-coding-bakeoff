@@ -1,0 +1,260 @@
+diff --git a/sqlite_utils/db.py b/sqlite_utils/db.py
+index 0a3d7c5..a728a71 100644
+--- a/sqlite_utils/db.py
++++ b/sqlite_utils/db.py
+@@ -4305,6 +4305,236 @@ class Table(Queryable):
+                 self.transform(drop=(column,))
+         return self
+ 
++    def _build_dict_upsert_queries_and_params(
++        self,
++        chunk,
++        hash_id,
++        hash_id_columns,
++        pk,
++        not_null,
++        conversions,
++        num_records_processed,
++        extracts,
++    ):
++        # Build one effective record per input record, containing only the
++        # fields that record supplied (plus a generated hash_id, if any).
++        # Omitted fields must not be materialised as None here: on conflict
++        # they should be left untouched, and on insert they should fall back
++        # to the column default / NULL.
++        effective = []
++        for record in chunk:
++            eff = {}
++            if hash_id and hash_id not in record:
++                eff[hash_id] = hash_record(record, hash_id_columns)
++            for key, raw_value in record.items():
++                value = jsonify_if_needed(raw_value)
++                if key in extracts and value is not None:
++                    value = self.db.table(extracts[key]).lookup({"value": value})
++                eff[key] = value
++            effective.append(eff)
++
++        if not effective:
++            return []
++
++        if pk is None and not hash_id:
++            raise PrimaryKeyRequired("upsert() requires a pk")
++        pk_spec = [pk] if isinstance(pk, str) else list(pk) if pk else [hash_id]
++
++        # Validate every record before generating any query, so a bad
++        # record cannot leave a partially-applied chunk behind.
++        resolved_pk_cols = []
++        for eff in effective:
++            resolved = []
++            for col in pk_spec:
++                resolved_col = resolve_casing(col, eff.keys())
++                if resolved_col not in eff or eff[resolved_col] is None:
++                    raise PrimaryKeyRequired(
++                        "upsert() requires a value for the primary key column{}: {}".format(
++                            "s" if len(pk_spec) > 1 else "",
++                            ", ".join(pk_spec),
++                        )
++                    )
++                resolved.append(resolved_col)
++            resolved_pk_cols.append(resolved)
++
++        use_native = self.db.supports_on_conflict and not self.db.use_old_upsert
++        homogeneous = all(
++            set(eff.keys()) == set(effective[0].keys()) for eff in effective
++        )
++
++        # Omitted NOT NULL columns (without a default) would make SQLite
++        # reject the proposed row before ON CONFLICT is considered, even
++        # when the row already exists. Include them via a subquery that
++        # reads the existing value: on conflict the DO UPDATE clause does
++        # not touch them, and on a genuine insert the subquery yields NULL
++        # so the NOT NULL constraint still fails as usual.
++        try:
++            schema_columns = self.columns
++        except Exception:
++            schema_columns = []
++        not_null_schema = [
++            c.name
++            for c in schema_columns
++            if c.notnull and c.default_value is None
++        ]
++
++        def omitted_not_null(eff):
++            supplied = {fold_identifier_case(k) for k in eff}
++            return [
++                name
++                for name in not_null_schema
++                if fold_identifier_case(name) not in supplied
++            ]
++
++        def not_null_subquery(col, pk_cols):
++            return (
++                f"(SELECT {quote_identifier(col)} FROM "
++                f"{quote_identifier(self.name)} WHERE "
++                + " AND ".join(
++                    f"{quote_identifier(pk)} = ?" for pk in pk_cols
++                )
++                + ")"
++            )
++
++        if use_native and homogeneous:
++            # Efficient single multi-row statement. Columns are those of
++            # this chunk only, so columns seen in earlier chunks (or omitted
++            # by every record in this chunk) are not overwritten.
++            chunk_columns = list(effective[0].keys())
++            pk_cols = resolved_pk_cols[0]
++            omitted = omitted_not_null(effective[0])
++            insert_columns = chunk_columns + omitted
++            non_pk_cols = [c for c in chunk_columns if c not in pk_cols]
++            columns_sql = ", ".join(quote_identifier(c) for c in insert_columns)
++            placeholder_expr = ", ".join(
++                [conversions.get(c, "?") for c in chunk_columns]
++                + [not_null_subquery(c, pk_cols) for c in omitted]
++            )
++            row_placeholders_sql = ", ".join(
++                f"({placeholder_expr})" for _ in effective
++            )
++            flat_params = list(
++                itertools.chain.from_iterable(
++                    [eff[c] for c in chunk_columns]
++                    + [eff[pk] for _ in omitted for pk in pk_cols]
++                    for eff in effective
++                )
++            )
++            conflict_sql = ", ".join(quote_identifier(c) for c in pk_cols)
++            if non_pk_cols:
++                do_clause = "DO UPDATE SET " + ", ".join(
++                    f"{quote_identifier(c)} = excluded.{quote_identifier(c)}"
++                    for c in non_pk_cols
++                )
++            else:
++                do_clause = "DO NOTHING"
++            sql = (
++                f"INSERT INTO {quote_identifier(self.name)} ({columns_sql}) "
++                f"VALUES {row_placeholders_sql} "
++                f"ON CONFLICT({conflict_sql}) {do_clause}"
++            )
++            return [(sql, flat_params)]
++
++        if use_native:
++            # Heterogeneous records: one statement per record, in input
++            # order, updating only the fields that record supplied.
++            queries_and_params = []
++            for eff, pk_cols in zip(effective, resolved_pk_cols):
++                columns = list(eff.keys())
++                omitted = omitted_not_null(eff)
++                insert_columns = columns + omitted
++                non_pk_cols = [c for c in columns if c not in pk_cols]
++                columns_sql = ", ".join(quote_identifier(c) for c in insert_columns)
++                placeholder_expr = ", ".join(
++                    [conversions.get(c, "?") for c in columns]
++                    + [not_null_subquery(c, pk_cols) for c in omitted]
++                )
++                conflict_sql = ", ".join(quote_identifier(c) for c in pk_cols)
++                if non_pk_cols:
++                    do_clause = "DO UPDATE SET " + ", ".join(
++                        f"{quote_identifier(c)} = excluded.{quote_identifier(c)}"
++                        for c in non_pk_cols
++                    )
++                else:
++                    do_clause = "DO NOTHING"
++                sql = (
++                    f"INSERT INTO {quote_identifier(self.name)} ({columns_sql}) "
++                    f"VALUES ({placeholder_expr}) "
++                    f"ON CONFLICT({conflict_sql}) {do_clause}"
++                )
++                queries_and_params.append(
++                    (
++                        sql,
++                        [eff[c] for c in columns]
++                        + [eff[pk] for _ in omitted for pk in pk_cols],
++                    )
++                )
++            return queries_and_params
++
++        # Legacy backend: INSERT OR IGNORE followed by UPDATE, per record.
++        # The UPDATE only touches supplied non-pk fields.
++        queries_and_params = []
++        self.last_pk = None
++        default_values = None
++        for eff, pk_cols in zip(effective, resolved_pk_cols):
++            placeholders = list(pk_cols)
++            insert_params = [eff[col] for col in pk_cols]
++            if not_null:
++                if default_values is None:
++                    try:
++                        default_values = {
++                            fold_identifier_case(name): value
++                            for name, value in self.default_values.items()
++                        }
++                    except Exception:
++                        default_values = {}
++                for col in not_null:
++                    if fold_identifier_case(col) in {
++                        fold_identifier_case(pk_col) for pk_col in pk_cols
++                    }:
++                        continue
++                    if fold_identifier_case(col) in default_values:
++                        # Let SQLite apply the column default on insert;
++                        # the UPDATE below sets it if this record supplied it.
++                        continue
++                    # Populate a placeholder so INSERT OR IGNORE can create
++                    # the row; the UPDATE below overwrites it if supplied.
++                    placeholders.append(col)
++                    insert_params.append("")
++            sql = (
++                "INSERT OR IGNORE INTO {table}({cols}) VALUES({placeholders});".format(
++                    table=quote_identifier(self.name),
++                    cols=", ".join(quote_identifier(p) for p in placeholders),
++                    placeholders=", ".join(["?" for _ in placeholders]),
++                )
++            )
++            queries_and_params.append((sql, insert_params))
++            set_cols = [c for c in eff if c not in pk_cols]
++            if set_cols:
++                sql2 = "UPDATE {} SET {pairs} WHERE {wheres}".format(
++                    quote_identifier(self.name),
++                    pairs=", ".join(
++                        "{} = {}".format(
++                            quote_identifier(col), conversions.get(col, "?")
++                        )
++                        for col in set_cols
++                    ),
++                    wheres=" AND ".join(
++                        f"{quote_identifier(pk_col)} = ?" for pk_col in pk_cols
++                    ),
++                )
++                queries_and_params.append(
++                    (
++                        sql2,
++                        [eff[col] for col in set_cols]
++                        + [eff[pk_col] for pk_col in pk_cols],
++                    )
++                )
++            if num_records_processed == 1:
++                pk_values = tuple(eff[pk_col] for pk_col in pk_cols)
++                self.last_pk = pk_values[0] if len(pk_values) == 1 else pk_values
++        return queries_and_params
++
+     def build_insert_queries_and_params(
+         self,
+         extracts,
+@@ -4350,6 +4580,18 @@ class Table(Queryable):
+ 
+         extracts = resolve_extracts(extracts)
+ 
++        if upsert and not list_mode and not replace:
++            return self._build_dict_upsert_queries_and_params(
++                chunk,
++                hash_id,
++                hash_id_columns,
++                pk,
++                not_null,
++                conversions,
++                num_records_processed,
++                extracts,
++            )
++
+         # Build a row-list ready for executemany-style flattening
+         values = []
+ 

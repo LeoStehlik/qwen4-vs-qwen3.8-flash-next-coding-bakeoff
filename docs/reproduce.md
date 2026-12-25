@@ -1,5 +1,9 @@
 # Reproducing the benchmark
 
+## December 25 · Glimmer R5 and experimental R6
+
+[Reproduce the Glimmer comparison](glimmer-r5-r6.md#check-the-numbers-and-run-the-sql) with the same CPU image and a local sqlite-utils checkout. The offline audit verifies the eight tables. The SQLite runner replays 15 submitted patches and four independent repairs, keeping the original failures in the record.
+
 ## Replay the four archived patches on CPU
 
 Use Linux with Git, Docker, Python 3 and `tar`. The two tickets use different source revisions. The replay script selects the right revision for each, creates a disposable directory and runs pytest on the package with its original tests. A GPU, model credentials and OpenCode are only needed if you want to generate a new attempt on a GPU-backed endpoint.

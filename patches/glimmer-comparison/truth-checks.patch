@@ -1,0 +1,1030 @@
+diff --git a/sqlite_utils/db.py b/sqlite_utils/db.py
+index 5307931..1902e82 100644
+--- a/sqlite_utils/db.py
++++ b/sqlite_utils/db.py
+@@ -113,6 +113,807 @@ def resolve_casing(name: str, candidates: Iterable[str]) -> str:
+     return name
+ 
+ 
++@dataclass
++class Check:
++    """
++    A CHECK constraint defined on a table.
++
++    ``check``
++        The SQL inside the parentheses of the ``CHECK (...)`` clause.
++
++    ``name``
++        The constraint name from ``CONSTRAINT <name> CHECK (...)``, or
++        ``""`` if the constraint is unnamed.
++
++    ``column``
++        The owning column for a column-level ``CHECK``, or ``""`` for a
++        table-level ``CHECK``.
++
++    ``options``
++        Decoded values if the check is exactly ``<column> IN (<literals>)``
++        for its owning column, otherwise ``None``.
++
++    ``sql``
++        The original SQL fragment for this constraint, as it appears in
++        ``Table.schema``.
++
++    ``start`` / ``end``
++        Offsets into ``Table.schema`` such that
++        ``schema[start:end] == sql``.
++    """
++
++    check: str
++    name: str = ""
++    column: str = ""
++    options: list | None = None
++    sql: str = ""
++    start: int = 0
++    end: int = 0
++
++
++@dataclass
++class _SqlToken:
++    kind: str
++    text: str
++    start: int
++    end: int
++    value: Any = None
++    quoted: bool = False
++    quote_style: str | None = None
++
++
++def _tokenize_sql(sql: str) -> list[_SqlToken]:
++    tokens: list[_SqlToken] = []
++    i = 0
++    n = len(sql)
++    while i < n:
++        start = i
++        ch = sql[i]
++        if ch.isspace():
++            while i < n and sql[i].isspace():
++                i += 1
++            tokens.append(_SqlToken("whitespace", sql[start:i], start, i))
++        elif sql.startswith("--", i):
++            end = sql.find("\n", i)
++            if end == -1:
++                end = n
++            tokens.append(_SqlToken("comment", sql[start:end], start, end))
++            i = end
++        elif sql.startswith("/*", i):
++            end = sql.find("*/", i + 2)
++            if end == -1:
++                i = n
++                tokens.append(_SqlToken("comment", sql[start:n], start, n))
++            else:
++                i = end + 2
++                tokens.append(_SqlToken("comment", sql[start:i], start, i))
++        elif ch == "'":
++            i += 1
++            while i < n:
++                if sql[i] == "'":
++                    if i + 1 < n and sql[i + 1] == "'":
++                        i += 2
++                        continue
++                    i += 1
++                    break
++                i += 1
++            text = sql[start:i]
++            inner = text[1:-1] if len(text) >= 2 and text.endswith("'") else text[1:]
++            tokens.append(
++                _SqlToken("string", text, start, i, value=inner.replace("''", "'"))
++            )
++        elif ch in ('"', "`", "["):
++            close = "]" if ch == "[" else ch
++            i += 1
++            while i < n:
++                if sql[i] == close:
++                    if close in ('"', "`") and i + 1 < n and sql[i + 1] == close:
++                        i += 2
++                        continue
++                    i += 1
++                    break
++                i += 1
++            text = sql[start:i]
++            if close == "]":
++                value = text[1:-1] if len(text) >= 2 and text.endswith("]") else text[1:]
++            else:
++                inner = (
++                    text[1:-1] if len(text) >= 2 and text.endswith(close) else text[1:]
++                )
++                value = inner.replace(close * 2, close)
++            tokens.append(
++                _SqlToken(
++                    "identifier", text, start, i, value=value, quoted=True, quote_style=close
++                )
++            )
++        elif ch.isdigit() or (ch == "." and i + 1 < n and sql[i + 1].isdigit()):
++            if sql.startswith(("0x", "0X"), i):
++                i += 2
++                while i < n and sql[i] in "0123456789abcdefABCDEF":
++                    i += 1
++                text = sql[start:i]
++                try:
++                    value: Any = int(text, 16)
++                except ValueError:
++                    value = text
++                tokens.append(_SqlToken("number", text, start, i, value=value))
++            else:
++                while i < n and sql[i].isdigit():
++                    i += 1
++                if i < n and sql[i] == ".":
++                    i += 1
++                    while i < n and sql[i].isdigit():
++                        i += 1
++                if i < n and sql[i] in "eE":
++                    j = i + 1
++                    if j < n and sql[j] in "+-":
++                        j += 1
++                    if j < n and sql[j].isdigit():
++                        i = j
++                        while i < n and sql[i].isdigit():
++                            i += 1
++                text = sql[start:i]
++                try:
++                    value = float(text) if ("." in text or "e" in text or "E" in text) else int(text)
++                except ValueError:
++                    value = text
++                tokens.append(_SqlToken("number", text, start, i, value=value))
++        elif ch.isalpha() or ch == "_" or ord(ch) >= 128:
++            if ch in "xX" and i + 1 < n and sql[i + 1] == "'":
++                j = i + 1
++                j += 1
++                while j < n:
++                    if sql[j] == "'":
++                        if j + 1 < n and sql[j + 1] == "'":
++                            j += 2
++                            continue
++                        j += 1
++                        break
++                    j += 1
++                text = sql[start:j]
++                inner = text[2:-1] if len(text) >= 3 and text.endswith("'") else text[2:]
++                try:
++                    blob_value: Any = bytes.fromhex(inner.replace(" ", "").replace("\t", ""))
++                except ValueError:
++                    blob_value = inner
++                tokens.append(_SqlToken("blob", text, start, j, value=blob_value))
++                i = j
++                continue
++            while i < n and (
++                sql[i].isalnum() or sql[i] in "_$" or ord(sql[i]) >= 128
++            ):
++                i += 1
++            text = sql[start:i]
++            tokens.append(_SqlToken("identifier", text, start, i, value=text))
++        else:
++            i += 1
++            tokens.append(_SqlToken("punct", ch, start, i))
++    return tokens
++
++
++def _meaningful_tokens(tokens: list[_SqlToken]) -> list[_SqlToken]:
++    return [t for t in tokens if t.kind not in ("whitespace", "comment")]
++
++
++def _is_keyword(token: _SqlToken, word: str) -> bool:
++    return (
++        token.kind == "identifier"
++        and not token.quoted
++        and token.text.upper() == word
++    )
++
++
++def _find_matching_paren(
++    tokens: list[_SqlToken], open_index: int
++) -> int | None:
++    depth = 0
++    for idx in range(open_index, len(tokens)):
++        token = tokens[idx]
++        if token.kind == "punct" and token.text == "(":
++            depth += 1
++        elif token.kind == "punct" and token.text == ")":
++            depth -= 1
++            if depth == 0:
++                return idx
++    return None
++
++
++def _outer_parens(tokens: list[_SqlToken]) -> tuple[int, int] | None:
++    for idx, token in enumerate(tokens):
++        if token.kind == "punct" and token.text == "(":
++            close = _find_matching_paren(tokens, idx)
++            if close is not None:
++                return idx, close
++    return None
++
++
++def _split_outer_segments(
++    tokens: list[_SqlToken], open_index: int, close_index: int
++) -> list[list[_SqlToken]]:
++    segments: list[list[_SqlToken]] = []
++    current: list[_SqlToken] = []
++    depth = 0
++    for token in tokens[open_index + 1 : close_index]:
++        if token.kind == "punct" and token.text == "(":
++            depth += 1
++        elif token.kind == "punct" and token.text == ")":
++            depth -= 1
++        if token.kind == "punct" and token.text == "," and depth == 0:
++            segments.append(current)
++            current = []
++        else:
++            current.append(token)
++    segments.append(current)
++    return segments
++
++
++def _parse_in_options(check_expr: str, column: str) -> list | None:
++    tokens = _meaningful_tokens(_tokenize_sql(check_expr))
++    if len(tokens) < 5:
++        return None
++    first = tokens[0]
++    if first.kind != "identifier":
++        return None
++    # Column reference must be an identifier (quoted or not), not a string
++    if fold_identifier_case(str(first.value)) != fold_identifier_case(column):
++        return None
++    if not _is_keyword(tokens[1], "IN"):
++        return None
++    if not (tokens[2].kind == "punct" and tokens[2].text == "("):
++        return None
++    values: list = []
++    idx = 3
++    if idx < len(tokens) and tokens[idx].kind == "punct" and tokens[idx].text == ")":
++        return None
++    while True:
++        if idx >= len(tokens):
++            return None
++        token = tokens[idx]
++        if token.kind == "string":
++            values.append(token.value)
++            idx += 1
++        elif token.kind == "blob":
++            values.append(token.value)
++            idx += 1
++        elif token.kind == "number":
++            values.append(token.value)
++            idx += 1
++        elif token.kind == "punct" and token.text in "+-":
++            if idx + 1 >= len(tokens) or tokens[idx + 1].kind != "number":
++                return None
++            num = tokens[idx + 1].value
++            if not isinstance(num, (int, float)):
++                return None
++            values.append(-num if token.text == "-" else num)
++            idx += 2
++        elif token.kind == "identifier" and not token.quoted:
++            upper = token.text.upper()
++            if upper == "NULL":
++                values.append(None)
++            elif upper == "TRUE":
++                values.append(True)
++            elif upper == "FALSE":
++                values.append(False)
++            else:
++                return None
++            idx += 1
++        else:
++            return None
++        if idx >= len(tokens):
++            return None
++        if tokens[idx].kind == "punct" and tokens[idx].text == ",":
++            idx += 1
++            continue
++        if tokens[idx].kind == "punct" and tokens[idx].text == ")":
++            idx += 1
++            break
++        return None
++    if idx != len(tokens):
++        return None
++    return values
++
++
++def _parse_check_at(
++    meaningful: list[_SqlToken],
++    check_index: int,
++    schema: str,
++    name: str,
++    column: str,
++    constraint_start: int,
++) -> tuple[Check | None, int]:
++    open_index = check_index + 1
++    if open_index >= len(meaningful):
++        return None, check_index
++    open_token = meaningful[open_index]
++    if not (open_token.kind == "punct" and open_token.text == "("):
++        return None, check_index
++    close_index = _find_matching_paren(meaningful, open_index)
++    if close_index is None:
++        return None, check_index
++    close_token = meaningful[close_index]
++    check_expr = schema[open_token.end : close_token.start].strip()
++    options = _parse_in_options(check_expr, column) if column else None
++    return (
++        Check(
++            check=check_expr,
++            name=name,
++            column=column,
++            options=options,
++            sql=schema[constraint_start : close_token.end],
++            start=constraint_start,
++            end=close_token.end,
++        ),
++        close_index,
++    )
++
++
++def _parse_checks(schema: str) -> list[Check]:
++    if not schema:
++        return []
++    tokens = _tokenize_sql(schema)
++    outer = _outer_parens(tokens)
++    if outer is None:
++        return []
++    open_index, close_index = outer
++    checks: list[Check] = []
++    for segment in _split_outer_segments(tokens, open_index, close_index):
++        meaningful = _meaningful_tokens(segment)
++        if not meaningful:
++            continue
++        first = meaningful[0]
++        if _is_keyword(first, "CHECK"):
++            parsed, _ = _parse_check_at(meaningful, 0, schema, "", "", first.start)
++            if parsed is not None:
++                checks.append(parsed)
++            continue
++        if _is_keyword(first, "CONSTRAINT"):
++            if len(meaningful) >= 3 and meaningful[1].kind == "identifier":
++                name = str(meaningful[1].value)
++                if _is_keyword(meaningful[2], "CHECK"):
++                    parsed, _ = _parse_check_at(
++                        meaningful, 2, schema, name, "", first.start
++                    )
++                    if parsed is not None:
++                        checks.append(parsed)
++            continue
++        if first.kind == "identifier" and not first.quoted and first.text.upper() in (
++            "PRIMARY",
++            "UNIQUE",
++            "FOREIGN",
++            "EXCLUDE",
++        ):
++            continue
++        if first.kind != "identifier":
++            continue
++        column = str(first.value)
++        depth = 0
++        idx = 1
++        while idx < len(meaningful):
++            token = meaningful[idx]
++            if token.kind == "punct" and token.text == "(":
++                depth += 1
++                idx += 1
++                continue
++            if token.kind == "punct" and token.text == ")":
++                depth -= 1
++                idx += 1
++                continue
++            if depth == 0 and _is_keyword(token, "CHECK"):
++                parsed, close_index = _parse_check_at(
++                    meaningful, idx, schema, "", column, token.start
++                )
++                if parsed is not None:
++                    checks.append(parsed)
++                    idx = close_index + 1
++                else:
++                    idx += 1
++                continue
++            if depth == 0 and _is_keyword(token, "CONSTRAINT"):
++                if (
++                    idx + 2 < len(meaningful)
++                    and meaningful[idx + 1].kind == "identifier"
++                    and _is_keyword(meaningful[idx + 2], "CHECK")
++                ):
++                    parsed, close_index = _parse_check_at(
++                        meaningful,
++                        idx + 2,
++                        schema,
++                        str(meaningful[idx + 1].value),
++                        column,
++                        token.start,
++                    )
++                    if parsed is not None:
++                        checks.append(parsed)
++                        idx = close_index + 1
++                    else:
++                        idx += 1
++                else:
++                    idx += 1
++                continue
++            idx += 1
++    return checks
++
++
++_SQL_KEYWORDS = frozenset(
++    {
++        "ABORT",
++        "ACTION",
++        "ADD",
++        "AFTER",
++        "ALL",
++        "ALTER",
++        "ALWAYS",
++        "ANALYZE",
++        "AND",
++        "AS",
++        "ASC",
++        "ATTACH",
++        "AUTOINCREMENT",
++        "BEFORE",
++        "BEGIN",
++        "BETWEEN",
++        "BY",
++        "CASCADE",
++        "CASE",
++        "CAST",
++        "CHECK",
++        "COLLATE",
++        "COLUMN",
++        "COMMIT",
++        "CONFLICT",
++        "CONSTRAINT",
++        "CREATE",
++        "CROSS",
++        "CURRENT",
++        "CURRENT_DATE",
++        "CURRENT_TIME",
++        "CURRENT_TIMESTAMP",
++        "DATABASE",
++        "DEFAULT",
++        "DEFERRABLE",
++        "DEFERRED",
++        "DELETE",
++        "DESC",
++        "DETACH",
++        "DISTINCT",
++        "DO",
++        "DROP",
++        "EACH",
++        "ELSE",
++        "END",
++        "ESCAPE",
++        "EXCEPT",
++        "EXCLUDE",
++        "EXCLUSIVE",
++        "EXISTS",
++        "EXPLAIN",
++        "FAIL",
++        "FILTER",
++        "FIRST",
++        "FOLLOWING",
++        "FOR",
++        "FOREIGN",
++        "FROM",
++        "FULL",
++        "GENERATED",
++        "GLOB",
++        "GROUP",
++        "GROUPS",
++        "HAVING",
++        "IF",
++        "IGNORE",
++        "IMMEDIATE",
++        "IN",
++        "INDEX",
++        "INDEXED",
++        "INITIALLY",
++        "INNER",
++        "INSERT",
++        "INSTEAD",
++        "INTERSECT",
++        "INTO",
++        "IS",
++        "ISNULL",
++        "JOIN",
++        "KEY",
++        "LAST",
++        "LEFT",
++        "LIKE",
++        "LIMIT",
++        "MATCH",
++        "MATERIALIZED",
++        "NATURAL",
++        "NO",
++        "NOT",
++        "NOTHING",
++        "NOTNULL",
++        "NULL",
++        "NULLS",
++        "OF",
++        "OFFSET",
++        "ON",
++        "OR",
++        "ORDER",
++        "OTHERS",
++        "OUTER",
++        "OVER",
++        "PARTITION",
++        "PLAN",
++        "PRAGMA",
++        "PRECEDING",
++        "PRIMARY",
++        "QUERY",
++        "RAISE",
++        "RANGE",
++        "RECURSIVE",
++        "REFERENCES",
++        "REGEXP",
++        "REINDEX",
++        "RELEASE",
++        "RENAME",
++        "REPLACE",
++        "RESTRICT",
++        "RETURNING",
++        "RIGHT",
++        "ROLLBACK",
++        "ROW",
++        "ROWS",
++        "SAVEPOINT",
++        "SCHEMA",
++        "SELECT",
++        "SET",
++        "TABLE",
++        "TEMP",
++        "TEMPORARY",
++        "THEN",
++        "TIES",
++        "TO",
++        "TRANSACTION",
++        "TRIGGER",
++        "UNBOUNDED",
++        "UNIQUE",
++        "UPDATE",
++        "USING",
++        "VACUUM",
++        "VALUES",
++        "VIEW",
++        "VIRTUAL",
++        "WHEN",
++        "WHERE",
++        "WINDOW",
++        "WITH",
++        "WITHOUT",
++        "TRUE",
++        "FALSE",
++    }
++)
++
++_IDENTIFIER_RE = re.compile(r"^[A-Za-z_\u0080-\uffff][A-Za-z_\u0080-\uffff0-9\$]*$")
++
++
++def _quote_for_style(new_name: str, token: _SqlToken) -> str:
++    if token.quoted:
++        if token.quote_style == '"':
++            return '"{}"'.format(new_name.replace('"', '""'))
++        if token.quote_style == "`":
++            if "`" in new_name:
++                return quote_identifier(new_name)
++            return "`{}`".format(new_name)
++        if token.quote_style == "[":
++            if "]" in new_name:
++                return quote_identifier(new_name)
++            return "[{}]".format(new_name)
++    if _IDENTIFIER_RE.match(new_name) and new_name.upper() not in _SQL_KEYWORDS:
++        return new_name
++    return quote_identifier(new_name)
++
++
++def _rewrite_check_expression(
++    expr: str,
++    rename_folded: dict[str, str],
++    dropped_folded: dict[str, str],
++) -> tuple[str, list[str]]:
++    tokens = _tokenize_sql(expr)
++    # Stack of paren frames: {"is_cast": bool, "seen_as": bool}
++    stack: list[dict[str, bool]] = []
++    dropped_refs: list[str] = []
++    output: list[str] = []
++    for idx, token in enumerate(tokens):
++        # Previous / next meaningful tokens
++        prev_meaningful: _SqlToken | None = None
++        for j in range(idx - 1, -1, -1):
++            if tokens[j].kind not in ("whitespace", "comment"):
++                prev_meaningful = tokens[j]
++                break
++        next_meaningful: _SqlToken | None = None
++        next_next_meaningful: _SqlToken | None = None
++        seen_next = False
++        for j in range(idx + 1, len(tokens)):
++            if tokens[j].kind not in ("whitespace", "comment"):
++                if not seen_next:
++                    next_meaningful = tokens[j]
++                    seen_next = True
++                else:
++                    next_next_meaningful = tokens[j]
++                    break
++        if token.kind == "punct" and token.text == ".":
++            # Drop the qualifier and dot for qualified column references,
++            # so the rebuilt (intermediate) table can be created and renamed
++            if (
++                prev_meaningful is not None
++                and prev_meaningful.kind == "identifier"
++                and next_meaningful is not None
++                and next_meaningful.kind == "identifier"
++            ):
++                continue
++            output.append(token.text)
++            continue
++        if token.kind == "punct" and token.text == "(":
++            stack.append(
++                {
++                    "is_cast": bool(
++                        prev_meaningful is not None
++                        and prev_meaningful.kind == "identifier"
++                        and not prev_meaningful.quoted
++                        and prev_meaningful.text.upper() == "CAST"
++                    ),
++                    "seen_as": False,
++                }
++            )
++            output.append(token.text)
++            continue
++        if token.kind == "punct" and token.text == ")":
++            if stack:
++                stack.pop()
++            output.append(token.text)
++            continue
++        if (
++            token.kind == "identifier"
++            and not token.quoted
++            and token.text.upper() == "AS"
++            and stack
++            and stack[-1].get("is_cast")
++            and not stack[-1].get("seen_as")
++        ):
++            stack[-1]["seen_as"] = True
++            output.append(token.text)
++            continue
++        if token.kind == "identifier":
++            in_cast_type = any(
++                frame.get("is_cast") and frame.get("seen_as") for frame in stack
++            )
++            if in_cast_type:
++                output.append(token.text)
++                continue
++            if next_meaningful is not None and next_meaningful.kind == "punct" and next_meaningful.text == "(":
++                # Function name
++                output.append(token.text)
++                continue
++            if (
++                prev_meaningful is not None
++                and prev_meaningful.kind == "identifier"
++                and not prev_meaningful.quoted
++                and prev_meaningful.text.upper() == "COLLATE"
++            ):
++                output.append(token.text)
++                continue
++            if (
++                prev_meaningful is not None
++                and prev_meaningful.kind == "punct"
++                and prev_meaningful.text == "."
++            ):
++                # Qualified column reference - fall through to candidate
++                pass
++            elif (
++                next_meaningful is not None
++                and next_meaningful.kind == "punct"
++                and next_meaningful.text == "."
++                and next_next_meaningful is not None
++                and next_next_meaningful.kind == "identifier"
++            ):
++                # Table qualifier - drop it (see '.' handling above)
++                continue
++            if not token.quoted and token.text.upper() in _SQL_KEYWORDS:
++                output.append(token.text)
++                continue
++            folded = fold_identifier_case(str(token.value))
++            if folded in rename_folded:
++                output.append(_quote_for_style(rename_folded[folded], token))
++                continue
++            if folded in dropped_folded:
++                if dropped_folded[folded] not in dropped_refs:
++                    dropped_refs.append(dropped_folded[folded])
++                output.append(token.text)
++                continue
++            output.append(token.text)
++            continue
++        output.append(token.text)
++    return "".join(output), dropped_refs
++
++
++def _extract_column_comments(schema: str) -> dict[str, tuple[list[str], list[str]]]:
++    if not schema:
++        return {}
++    tokens = _tokenize_sql(schema)
++    outer = _outer_parens(tokens)
++    if outer is None:
++        return {}
++    open_index, close_index = outer
++    segments = _split_outer_segments(tokens, open_index, close_index)
++    infos: list[dict[str, Any]] = []
++    for segment in segments:
++        meaningful = _meaningful_tokens(segment)
++        if not meaningful:
++            continue
++        first = meaningful[0]
++        if first.kind != "identifier":
++            continue
++        if not first.quoted and first.text.upper() in (
++            "CHECK",
++            "CONSTRAINT",
++            "PRIMARY",
++            "UNIQUE",
++            "FOREIGN",
++            "EXCLUDE",
++        ):
++            infos.append({"column": None, "leading": [], "trailing": [], "last_end": first.end})
++            continue
++        leading: list[str] = []
++        for token in segment:
++            if token.start >= first.start:
++                break
++            if token.kind == "comment":
++                leading.append(token.text)
++        trailing: list[str] = []
++        last = meaningful[-1]
++        for token in segment:
++            if token.end <= last.end:
++                continue
++            if token.kind == "comment":
++                trailing.append(token.text)
++        infos.append(
++            {
++                "column": str(first.value),
++                "leading": leading,
++                "trailing": trailing,
++                "last_end": last.end,
++            }
++        )
++    # A comment after a comma on the same line as the previous column
++    # belongs to that previous column, not to the next one
++    for pos in range(1, len(infos)):
++        prev = infos[pos - 1]
++        if prev["column"] is None:
++            continue
++        current = infos[pos]
++        if current["column"] is None:
++            continue
++        prev_line = schema.count("\n", 0, prev["last_end"])
++        moved: list[str] = []
++        kept: list[str] = []
++        for comment in current["leading"]:
++            # Only line comments run to end-of-line, so a line comment on
++            # the previous column's line belongs to that column. Block
++            # comments immediately before a column belong to that column.
++            offset = schema.find(comment, prev["last_end"])
++            if (
++                comment.startswith("--")
++                and offset != -1
++                and schema.count("\n", 0, offset) == prev_line
++            ):
++                moved.append(comment)
++            else:
++                kept.append(comment)
++        if moved:
++            prev["trailing"].extend(moved)
++            current["leading"] = kept
++    result: dict[str, tuple[list[str], list[str]]] = {}
++    for info in infos:
++        if info["column"] is not None and (info["leading"] or info["trailing"]):
++            result[info["column"]] = (list(info["leading"]), list(info["trailing"]))
++    return result
++
++
+ pd: Any = None
+ try:
+     pd = importlib.import_module("pandas")
+@@ -1379,6 +2180,8 @@ class Database:
+         extracts: dict[str, str] | list[str] | None = None,
+         if_not_exists: bool = False,
+         strict: bool = False,
++        checks: Iterable["Check"] | None = None,
++        column_comments: dict[str, tuple[list[str], list[str]]] | None = None,
+     ) -> str:
+         """
+         Returns the SQL ``CREATE TABLE`` statement for creating the specified table.
+@@ -1407,6 +2210,15 @@ class Database:
+         foreign_keys_by_column = {
+             fk.column: fk for fk in resolved_fks if not fk.is_compound
+         }
++        checks_by_column: dict[str, list[Check]] = {}
++        table_level_checks: list[Check] = []
++        for check in checks or []:
++            if check.column:
++                checks_by_column.setdefault(
++                    fold_identifier_case(check.column), []
++                ).append(check)
++            else:
++                table_level_checks.append(check)
+         # any extracts will be treated as integer columns with a foreign key
+         extracts = resolve_extracts(extracts)
+         for extract_column, extract_table in extracts.items():
+@@ -1454,7 +2266,8 @@ class Database:
+                 ):
+                     raise AlterError(f"No such column: {fk.other_table}.{other_column}")
+ 
+-        column_defs = []
++        column_defs: list[str] = []
++        column_def_columns: list[str | None] = []
+         # ensure pk is a tuple
+         single_pk = None
+         if isinstance(pk, (list, tuple)) and len(pk) == 1 and isinstance(pk[0], str):
+@@ -1480,6 +2293,13 @@ class Database:
+                 column_extras.append(
+                     f"REFERENCES {quote_identifier(fk.other_table)}({quote_identifier(cast(str, fk.other_column))}){_fk_actions_sql(fk)}"
+                 )
++            for check in checks_by_column.get(fold_identifier_case(column_name), []):
++                if check.name:
++                    column_extras.append(
++                        f"CONSTRAINT {quote_identifier(check.name)} CHECK ({check.check})"
++                    )
++                else:
++                    column_extras.append(f"CHECK ({check.check})")
+             column_type_str = COLUMN_TYPE_MAPPING[column_type]
+             # Special case for strict tables to map FLOAT to REAL
+             # Refs https://github.com/simonw/sqlite-utils/issues/644
+@@ -1494,6 +2314,7 @@ class Database:
+                     ),
+                 )
+             )
++            column_def_columns.append(column_name)
+         extra_pk = ""
+         if single_pk is None and pk and len(pk) > 1:
+             extra_pk = ",\n   PRIMARY KEY ({pks})".format(
+@@ -1519,7 +2340,49 @@ class Database:
+                     actions=_fk_actions_sql(fk),
+                 )
+             )
+-        columns_sql = ",\n".join(column_defs)
++            column_def_columns.append(None)
++        for check in table_level_checks:
++            prefix = (
++                f"CONSTRAINT {quote_identifier(check.name)} " if check.name else ""
++            )
++            column_defs.append(f"   {prefix}CHECK ({check.check})")
++            column_def_columns.append(None)
++        if column_comments:
++            comments_by_fold = {
++                fold_identifier_case(name): value
++                for name, value in column_comments.items()
++                if value and (value[0] or value[1])
++            }
++            if comments_by_fold and any(
++                col is not None and fold_identifier_case(col) in comments_by_fold
++                for col in column_def_columns
++            ):
++                parts: list[str] = []
++                for idx, (def_str, col_name) in enumerate(
++                    zip(column_defs, column_def_columns)
++                ):
++                    leading: list[str] = []
++                    trailing: list[str] = []
++                    if col_name is not None:
++                        leading, trailing = comments_by_fold.get(
++                            fold_identifier_case(col_name), ([], [])
++                        )
++                    for comment in leading:
++                        parts.append(f"   {comment}")
++                    is_last = idx == len(column_defs) - 1 and not extra_pk
++                    line = def_str if is_last else def_str + ","
++                    if trailing:
++                        line += " " + trailing[0]
++                        parts.append(line)
++                        for extra_comment in trailing[1:]:
++                            parts.append(f"   {extra_comment}")
++                    else:
++                        parts.append(line)
++                columns_sql = "\n".join(parts)
++            else:
++                columns_sql = ",\n".join(column_defs)
++        else:
++            columns_sql = ",\n".join(column_defs)
+         sql = """CREATE TABLE {if_not_exists}{table} (
+ {columns_sql}{extra_pk}
+ ){strict};
+@@ -2272,6 +3135,35 @@ class Table(Queryable):
+             )
+         return fks
+ 
++    @property
++    def checks(self) -> list["Check"]:
++        "List of :class:`Check` constraints defined on this table, in source order."
++        if not self.exists():
++            return []
++        try:
++            schema = self.schema
++        except Exception:
++            return []
++        if not schema:
++            return []
++        if _virtual_table_using_re.match(schema):
++            return []
++        return _parse_checks(schema)
++
++    @property
++    def column_checks(self) -> dict[str, list["Check"]]:
++        "``{column_name: [Check, ...]}`` for column-level CHECK constraints."
++        grouped: dict[str, list[Check]] = {}
++        for check in self.checks:
++            if check.column:
++                grouped.setdefault(check.column, []).append(check)
++        return grouped
++
++    @property
++    def table_checks(self) -> list["Check"]:
++        "List of table-level CHECK constraints, in source order."
++        return [check for check in self.checks if not check.column]
++
+     @property
+     def virtual_table_using(self) -> str | None:
+         "Type of virtual table, or ``None`` if this is not a virtual table."
+@@ -2793,6 +3685,64 @@ class Table(Queryable):
+         if column_order is not None:
+             column_order = [rename.get(col) or col for col in column_order]
+ 
++        # Preserve CHECK constraints, rewriting renamed column references
++        # and dropping checks owned by dropped columns
++        rename_folded_map = {
++            fold_identifier_case(k): v for k, v in rename.items()
++        }
++        dropped_folded_map = {
++            fold_identifier_case(c): c for c in drop
++        }
++        transformed_checks: list[Check] = []
++        for original_check in self.checks:
++            if original_check.column and fold_identifier_case(
++                original_check.column
++            ) in dropped_folded_map:
++                continue
++            rewritten, dropped_refs = _rewrite_check_expression(
++                original_check.check, rename_folded_map, dropped_folded_map
++            )
++            if dropped_refs:
++                raise TransformError(
++                    f"Cannot drop column '{dropped_refs[0]}' on table '{self.name}': "
++                    f"a surviving CHECK constraint refers to it: {original_check.sql}"
++                )
++            new_column = (
++                rename_folded_map.get(fold_identifier_case(original_check.column), original_check.column)
++                if original_check.column
++                else ""
++            )
++            transformed_checks.append(
++                Check(
++                    check=rewritten,
++                    name=original_check.name,
++                    column=new_column,
++                    options=(
++                        _parse_in_options(rewritten, new_column)
++                        if new_column
++                        else None
++                    ),
++                    sql=original_check.sql,
++                    start=original_check.start,
++                    end=original_check.end,
++                )
++            )
++        # Preserve comments immediately before/after each surviving column
++        try:
++            original_schema = self.schema
++        except Exception:
++            original_schema = ""
++        column_comments_new: dict[str, tuple[list[str], list[str]]] = {}
++        if original_schema:
++            for old_name, comments in _extract_column_comments(original_schema).items():
++                if fold_identifier_case(old_name) in dropped_folded_map:
++                    continue
++                new_name = rename_folded_map.get(
++                    fold_identifier_case(old_name), old_name
++                )
++                if comments[0] or comments[1]:
++                    column_comments_new[new_name] = comments
++
+         sqls = []
+         sqls.append(
+             self.db.create_table_sql(
+@@ -2804,6 +3754,8 @@ class Table(Queryable):
+                 foreign_keys=create_table_foreign_keys,
+                 column_order=column_order,
+                 strict=self.strict if strict is None else strict,
++                checks=transformed_checks,
++                column_comments=column_comments_new,
+             ).strip()
+         )
+ 

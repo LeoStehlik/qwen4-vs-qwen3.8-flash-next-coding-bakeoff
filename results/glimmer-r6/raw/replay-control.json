@@ -1,0 +1,10 @@
+{
+  "trial": "long",
+  "task": "upsert",
+  "excluded_attempt": {"completed": 22, "thermal_stop_c": 93, "counted": false},
+  "second_attempt": {"pauses": 1667, "paused_s": 343.24726286698933, "peak_c": 85.0, "lowest_mib": 41180, "max_swap_mib": 243},
+  "edits": [
+    {"step": 25, "request": 81, "kind": "implementation"},
+    {"step": 38, "request": 94, "kind": "test"}
+  ]
+}

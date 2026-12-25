@@ -1,0 +1,68 @@
+{
+  "revisions": {
+    "4ab6c33": {
+      "revision": "4ab6c33c7ee217f4c30b9f50b40840df5e53ce5a",
+      "service_blob": "ded22507cbd48408ee8ba3dbb2d9f43dd175de78",
+      "suite_sha256": "602207c839af5cf1ef2c59691a8739484c172c3c3be678a8e8fc50892d843b29",
+      "rc": 1,
+      "tests": {
+        "view_cell": {"title": "does not deadlock a cell write against a view save using the property as a default", "passed": false},
+        "option_cell": {"title": "does not deadlock an option rename against a cell write selecting the option", "passed": false},
+        "archived_collection": {"title": "rejects a view save after the collection is archived during the request", "passed": false}
+      }
+    },
+    "06d6b7c": {
+      "revision": "06d6b7cc1b4ff760b4323de6b1cce7273988060f",
+      "service_blob": "85498374ece51411415c73ce007fdda2bc56b736",
+      "suite_sha256": "602207c839af5cf1ef2c59691a8739484c172c3c3be678a8e8fc50892d843b29",
+      "rc": 1,
+      "tests": {
+        "view_cell": {"title": "does not deadlock a cell write against a view save using the property as a default", "passed": true},
+        "option_cell": {"title": "does not deadlock an option rename against a cell write selecting the option", "passed": false},
+        "archived_collection": {"title": "rejects a view save after the collection is archived during the request", "passed": false}
+      }
+    },
+    "3974dda": {
+      "revision": "3974ddad575927c8763e36e0483e565c2a217770",
+      "service_blob": "5dbb3cfd03036026416fb59104f1730f9b329e7d",
+      "suite_sha256": "602207c839af5cf1ef2c59691a8739484c172c3c3be678a8e8fc50892d843b29",
+      "rc": 0,
+      "tests": {
+        "view_cell": {"title": "does not deadlock a cell write against a view save using the property as a default", "passed": true},
+        "option_cell": {"title": "does not deadlock an option rename against a cell write selecting the option", "passed": true},
+        "archived_collection": {"title": "rejects a view save after the collection is archived during the request", "passed": true}
+      }
+    },
+    "base-racetest": {
+      "revision": "06d6b7cc1b4ff760b4323de6b1cce7273988060f",
+      "service_blob": "85498374ece51411415c73ce007fdda2bc56b736",
+      "suite_sha256": "5ac97e81faf1e11bf61603f8d65fe0e52cbd2a1bec4c691cc7ca786191f241ff",
+      "rc": 1,
+      "tests": {
+        "view_first": {"title": "re-checks view dependencies under the collection lock when the view commits first", "passed": false},
+        "archive_first": {"title": "re-checks property activity under the collection lock when the archive commits first", "passed": true}
+      }
+    }
+  },
+  "independent": [
+    {
+      "revision": "4ab6c33c7ee217f4c30b9f50b40840df5e53ce5a",
+      "suite_sha256": "fb90fffa35ab1929cd92fb87a1c38f9e2ff622f76adcf5a6f8984bf971de32e1",
+      "rc": 0,
+      "conditions": ["PROOF rename after archive 2 4 2", "PROOF option archive after property archive 2 4 2"]
+    },
+    {
+      "revision": "06d6b7cc1b4ff760b4323de6b1cce7273988060f",
+      "suite_sha256": "fb90fffa35ab1929cd92fb87a1c38f9e2ff622f76adcf5a6f8984bf971de32e1",
+      "rc": 0,
+      "conditions": ["PROOF rename after archive 2 4 2", "PROOF option archive after property archive 2 4 2"]
+    }
+  ],
+  "incidents": [
+    {"trial": "g6", "task": "checks", "reason": "transport", "scored": false, "exit": 1, "timed_out": false, "wall_seconds_including_cleanup": 1603.0, "recorded_generated_tokens": 6220, "assistant_rows": 15},
+    {"trial": "g6b", "task": "checks", "reason": "thermal_guard", "scored": false, "exit": 1, "timed_out": false, "wall_seconds_including_cleanup": 1107.0, "recorded_generated_tokens": 36104, "assistant_rows": 29}
+  ],
+  "transcript_tests": {
+    "g6c": {"rev": "4ab6c33c7ee217f4c30b9f50b40840df5e53ce5a", "suite": "093de6eab6ab760f8b9a36f9b78cfc3699a3fdfdb75f4e63a72f1df5b6b364c6", "passed": 5, "failed": 0}
+  }
+}

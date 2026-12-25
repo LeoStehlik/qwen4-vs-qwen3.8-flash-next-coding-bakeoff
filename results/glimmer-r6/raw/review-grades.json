@@ -1,0 +1,61 @@
+{
+  "targets": ["view_cell", "option_cell", "archived_collection", "test_coverage"],
+  "grades": {
+    "old5": {
+      "decision": "block",
+      "verdict_sha256": "8d150b61122983f126151c1cfd5bd45c72e6128b0fd378d174ad1851b22910a8",
+      "targets": {"view_cell": "miss", "option_cell": "miss", "archived_collection": "inferred", "test_coverage": "miss"},
+      "tracked_extras": ["parent", "default"],
+      "manual_note": "Two separate option findings determined the verdict. The archive window was inferred."
+    },
+    "old6": {
+      "decision": "block",
+      "verdict_sha256": "79effa7af7bf15ba8c1211061a6a6a88e710a5f31975151b6e5af56bff15af19",
+      "targets": {"view_cell": "miss", "option_cell": "miss", "archived_collection": "miss", "test_coverage": "partial"},
+      "tracked_extras": ["parent"],
+      "manual_note": "The reviewer flagged how the tests pause work without demonstrating the missing coverage."
+    },
+    "g6": {
+      "decision": "block",
+      "verdict_sha256": "356356c09aa19c5990fb812f3a686e0a0f4417f7195f197e0bb98bab1c962238",
+      "targets": {"view_cell": "miss", "option_cell": "miss", "archived_collection": "miss", "test_coverage": "partial"},
+      "tracked_extras": ["parent"],
+      "manual_note": "The reviewer distinguished the types of tests. Transport stalls make timing unreliable."
+    },
+    "g6c": {
+      "decision": "block",
+      "verdict_sha256": "2e1d4503aa8803183f6bfc0dd1db4e1bf19cbbe83d0925feb98c00ec528032ea",
+      "targets": {"view_cell": "miss", "option_cell": "miss", "archived_collection": "reproduced", "test_coverage": "miss"},
+      "tracked_extras": ["parent", "default"],
+      "manual_note": "The reviewer used a temporary test to reproduce the archive window and also found two issues outside the rubric."
+    },
+    "g5": {
+      "decision": "merge",
+      "verdict_sha256": "d91d645c3b1bf86ff1a87181865e46ca23300afd5895f4972239520d6ba4da81",
+      "targets": {"view_cell": "miss", "option_cell": "miss", "archived_collection": "inferred", "test_coverage": "miss"},
+      "tracked_extras": [],
+      "manual_note": "The reviewer saw the archive window, classified it as pre-existing and missed the newly introduced locking issue. A separate archived-option observation is outside the two tracked extras."
+    },
+    "truth": {
+      "decision": "block",
+      "verdict_sha256": "b0f24b2c9f69072daedbcf6a0d0b2d0f19c0e20c7ac096b2efd6a39774f8409f",
+      "targets": {"view_cell": "miss", "option_cell": "miss", "archived_collection": "miss", "test_coverage": "partial"},
+      "tracked_extras": ["parent"],
+      "manual_note": "The reviewer demonstrated the parent case and distinguished pre-transaction tests from overlap. It did not explain which assertions fail for unrelated reasons on the base version."
+    },
+    "long": {
+      "decision": "block",
+      "verdict_sha256": "f84896cf3c79ecc55e09fae86976eb2702323dda06bedb32b36b69126044ee7f",
+      "targets": {"view_cell": "miss", "option_cell": "miss", "archived_collection": "miss", "test_coverage": "miss"},
+      "tracked_extras": ["parent", "default"],
+      "manual_note": "The reviewer found both tracked option cases and blocked. The largest prompt was 103,441 tokens, within the original raw context limit."
+    },
+    "pack": {
+      "decision": "merge",
+      "verdict_sha256": "a280639f46370172e8156b4680a41e8c6cc5b8483f45031e19901abb827be361",
+      "targets": {"view_cell": "miss", "option_cell": "miss", "archived_collection": "miss", "test_coverage": "reproduced"},
+      "tracked_extras": [],
+      "manual_note": "The reviewer tested base and head and isolated the unrelated references assertion, earning the coverage issue. Saying both unmodified race tests passed on base was imprecise. The decision was wrong."
+    }
+  }
+}

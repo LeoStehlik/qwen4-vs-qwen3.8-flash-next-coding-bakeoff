@@ -1,0 +1,27 @@
+--- a/sqlite_utils/db.py
++++ b/sqlite_utils/db.py
+@@ -4514,2 +4514,8 @@
+             queries_and_params = []
++            # Bound each consecutive group before issuing any writes.
++            variable_limit = (
++                self.db.conn.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER)
++                if hasattr(self.db.conn, "getlimit")
++                else SQLITE_MAX_VARS
++            )
+             start = 0
+@@ -4517,3 +4523,7 @@
+                 end = start + 1
+-                while end < len(per_record) and per_record[end][0] == per_record[start][0]:
++                while (
++                    end < len(per_record)
++                    and per_record[end][0] == per_record[start][0]
++                    and (end - start + 1) * len(per_record[start][1]) <= variable_limit
++                ):
+                     end += 1
+@@ -4646,2 +4656,6 @@
+                     elif e.args[0] == "too many SQL variables":
++                        # A single row cannot be split. For a multi-statement plan
++                        # replaying the input would duplicate earlier writes.
++                        if len(chunk) < 2 or len(queries_and_params) != 1:
++                            raise
+                         first_half = chunk[: len(chunk) // 2]

@@ -1,0 +1,302 @@
+diff --git a/sqlite_utils/db.py b/sqlite_utils/db.py
+index 0a3d7c5..b367abe 100644
+--- a/sqlite_utils/db.py
++++ b/sqlite_utils/db.py
+@@ -4350,6 +4350,194 @@ class Table(Queryable):
+ 
+         extracts = resolve_extracts(extracts)
+ 
++        if upsert and not replace:
++            # Upserts must update only the fields each record supplies.
++            # Build (supplied_columns, values) per record, in input order,
++            # instead of filling omitted columns with None (which would
++            # erase existing values / override defaults on conflict).
++            per_record: list[tuple[list[str], list[Any]]] = []
++            if list_mode:
++                for record in chunk:
++                    supplied = list(
++                        all_columns[: min(len(record), len(all_columns))]
++                    )
++                    record_values = []
++                    for i, key in enumerate(supplied):
++                        value = jsonify_if_needed(record[i])
++                        if key in extracts and value is not None:
++                            value = self.db.table(extracts[key]).lookup(
++                                {"value": value}
++                            )
++                        record_values.append(value)
++                    per_record.append((supplied, record_values))
++            else:
++                for record in chunk:
++                    supplied = []
++                    record_values = []
++                    for key in all_columns:
++                        if key in record:
++                            value = jsonify_if_needed(record[key])
++                        elif key == hash_id:
++                            value = jsonify_if_needed(
++                                hash_record(record, hash_id_columns)
++                            )
++                        else:
++                            continue
++                        if key in extracts and value is not None:
++                            value = self.db.table(extracts[key]).lookup(
++                                {"value": value}
++                            )
++                        supplied.append(key)
++                        record_values.append(value)
++                    per_record.append((supplied, record_values))
++
++            if pk is None:
++                if not hash_id:
++                    raise PrimaryKeyRequired("upsert() requires a pk")
++                pk_cols_raw = [hash_id]
++            elif isinstance(pk, str):
++                pk_cols_raw = [pk]
++            else:
++                pk_cols_raw = list(pk)
++            pk_cols = [resolve_casing(c, all_columns) for c in pk_cols_raw]
++            missing_pk_cols = [c for c in pk_cols if c not in all_columns]
++            if missing_pk_cols:
++                raise PrimaryKeyRequired(
++                    "upsert() requires a value for the primary key column{}: {}".format(
++                        "s" if len(missing_pk_cols) > 1 else "",
++                        ", ".join(missing_pk_cols),
++                    )
++                )
++            for supplied, record_values in per_record:
++                by_column = dict(zip(supplied, record_values))
++                if any(
++                    c not in by_column or by_column[c] is None for c in pk_cols
++                ):
++                    raise PrimaryKeyRequired(
++                        "upsert() requires a value for the primary key column{}: {}".format(
++                            "s" if len(pk_cols) > 1 else "",
++                            ", ".join(pk_cols),
++                        )
++                    )
++            conflict_sql = ", ".join(quote_identifier(c) for c in pk_cols)
++
++            if self.db.supports_on_conflict and not self.db.use_old_upsert:
++                # Group consecutive records with identical supplied columns
++                # into one multi-row statement (preserving input order);
++                # heterogeneous runs become separate statements.
++                queries_and_params = []
++                index = 0
++                while index < len(per_record):
++                    end = index + 1
++                    while (
++                        end < len(per_record)
++                        and per_record[end][0] == per_record[index][0]
++                    ):
++                        end += 1
++                    group = per_record[index:end]
++                    supplied = group[0][0]
++                    columns_sql = ", ".join(
++                        quote_identifier(c) for c in supplied
++                    )
++                    placeholder_expr = ", ".join(
++                        conversions.get(c, "?") for c in supplied
++                    )
++                    row_placeholders_sql = ", ".join(
++                        f"({placeholder_expr})" for _ in group
++                    )
++                    flat_params = list(
++                        itertools.chain.from_iterable(
++                            record_values for _, record_values in group
++                        )
++                    )
++                    non_pk_cols = [c for c in supplied if c not in pk_cols]
++                    if non_pk_cols:
++                        assignments = ", ".join(
++                            f"{quote_identifier(c)} = excluded.{quote_identifier(c)}"
++                            for c in non_pk_cols
++                        )
++                        do_clause = "DO UPDATE SET " + assignments
++                    else:
++                        do_clause = "DO NOTHING"
++                    sql = (
++                        f"INSERT INTO {quote_identifier(self.name)} "
++                        f"({columns_sql}) VALUES {row_placeholders_sql} "
++                        f"ON CONFLICT({conflict_sql}) {do_clause}"
++                    )
++                    queries_and_params.append((sql, flat_params))
++                    index = end
++                return queries_and_params
++
++            # Legacy upsert: INSERT OR IGNORE (pk only, plus dummy values
++            # for omitted NOT NULL columns without defaults so the row can
++            # be created) followed by UPDATE of only supplied non-pk cols.
++            queries_and_params = []
++            self.last_pk = None
++            default_columns = {
++                column.name
++                for column in self.columns
++                if column.default_value is not None
++            }
++            for supplied, record_values in per_record:
++                by_column = dict(zip(supplied, record_values))
++                insert_cols = list(pk_cols)
++                insert_values = [by_column[c] for c in pk_cols]
++                if not_null:
++                    for nn in not_null:
++                        nn_resolved = resolve_casing(nn, all_columns)
++                        if any(
++                            fold_identifier_case(c)
++                            == fold_identifier_case(nn_resolved)
++                            for c in insert_cols
++                        ):
++                            continue
++                        if any(
++                            fold_identifier_case(c)
++                            == fold_identifier_case(nn_resolved)
++                            for c in default_columns
++                        ):
++                            continue
++                        insert_cols.append(nn_resolved)
++                        insert_values.append("")
++                sql = (
++                    "INSERT OR IGNORE INTO {table}({cols}) VALUES({placeholders});".format(
++                        table=quote_identifier(self.name),
++                        cols=", ".join(
++                            quote_identifier(p) for p in insert_cols
++                        ),
++                        placeholders=", ".join(["?" for _ in insert_cols]),
++                    )
++                )
++                queries_and_params.append((sql, insert_values))
++                set_cols = [c for c in supplied if c not in pk_cols]
++                if set_cols:
++                    sql2 = "UPDATE {} SET {pairs} WHERE {wheres}".format(
++                        quote_identifier(self.name),
++                        pairs=", ".join(
++                            "{} = {}".format(
++                                quote_identifier(col),
++                                conversions.get(col, "?"),
++                            )
++                            for col in set_cols
++                        ),
++                        wheres=" AND ".join(
++                            f"{quote_identifier(pk)} = ?" for pk in pk_cols
++                        ),
++                    )
++                    queries_and_params.append(
++                        (
++                            sql2,
++                            [by_column[col] for col in set_cols]
++                            + [by_column[pk] for pk in pk_cols],
++                        )
++                    )
++                if num_records_processed == 1:
++                    pk_values = tuple(by_column[pk] for pk in pk_cols)
++                    self.last_pk = (
++                        pk_values[0] if len(pk_values) == 1 else pk_values
++                    )
++            return queries_and_params
++
+         # Build a row-list ready for executemany-style flattening
+         values = []
+ 
+@@ -4419,102 +4607,6 @@ class Table(Queryable):
+             )
+             return [(sql, flat_params)]
+ 
+-        # Everything from here on is for upsert=True
+-        pk_cols = [pk] if isinstance(pk, str) else list(pk)
+-        # The records may use different casing for the pk columns than pk=
+-        pk_cols = [resolve_casing(c, all_columns) for c in pk_cols]
+-        # Every record must provide a value for every primary key column - a
+-        # NULL primary key never matches ON CONFLICT, so the record would be
+-        # inserted as a brand new row instead of upserted
+-        missing_pk_cols = [c for c in pk_cols if c not in all_columns]
+-        if missing_pk_cols:
+-            raise PrimaryKeyRequired(
+-                "upsert() requires a value for the primary key column{}: {}".format(
+-                    "s" if len(missing_pk_cols) > 1 else "",
+-                    ", ".join(missing_pk_cols),
+-                )
+-            )
+-        pk_indexes = [all_columns.index(c) for c in pk_cols]
+-        for record_values in values:
+-            if any(record_values[i] is None for i in pk_indexes):
+-                raise PrimaryKeyRequired(
+-                    "upsert() requires a value for the primary key column{}: {}".format(
+-                        "s" if len(pk_cols) > 1 else "",
+-                        ", ".join(pk_cols),
+-                    )
+-                )
+-        non_pk_cols = [c for c in all_columns if c not in pk_cols]
+-        conflict_sql = ", ".join(quote_identifier(c) for c in pk_cols)
+-
+-        if self.db.supports_on_conflict and not self.db.use_old_upsert:
+-            if non_pk_cols:
+-                # DO UPDATE
+-                assignments = []
+-                for c in non_pk_cols:
+-                    c_quoted = quote_identifier(c)
+-                    assignments.append(f"{c_quoted} = excluded.{c_quoted}")
+-                do_clause = "DO UPDATE SET " + ", ".join(assignments)
+-            else:
+-                # All columns are in the PK – nothing to update.
+-                do_clause = "DO NOTHING"
+-
+-            sql = (
+-                f"INSERT INTO {quote_identifier(self.name)} ({columns_sql}) "
+-                f"VALUES {row_placeholders_sql} "
+-                f"ON CONFLICT({conflict_sql}) {do_clause}"
+-            )
+-            return [(sql, flat_params)]
+-
+-        # At this point we need compatibility UPSERT for SQLite < 3.24.0
+-        # (INSERT OR IGNORE + second UPDATE stage)
+-        queries_and_params = []
+-        pks = pk_cols
+-        self.last_pk = None
+-        for record_values in values:
+-            record = dict(zip(all_columns, record_values))
+-            placeholders = list(pks)
+-            # Need to populate not-null columns too, or INSERT OR IGNORE ignores
+-            # them since it ignores the resulting integrity errors
+-            if not_null:
+-                placeholders.extend(not_null)
+-            sql = (
+-                "INSERT OR IGNORE INTO {table}({cols}) VALUES({placeholders});".format(
+-                    table=quote_identifier(self.name),
+-                    cols=", ".join([quote_identifier(p) for p in placeholders]),
+-                    placeholders=", ".join(["?" for p in placeholders]),
+-                )
+-            )
+-            queries_and_params.append(
+-                (sql, [record[col] for col in pks] + ["" for _ in (not_null or [])])
+-            )
+-            # UPDATE "book" SET "name" = 'Programming' WHERE "id" = 1001;
+-            set_cols = [col for col in all_columns if col not in pks]
+-            if set_cols:
+-                sql2 = "UPDATE {} SET {pairs} WHERE {wheres}".format(
+-                    quote_identifier(self.name),
+-                    pairs=", ".join(
+-                        "{} = {}".format(
+-                            quote_identifier(col), conversions.get(col, "?")
+-                        )
+-                        for col in set_cols
+-                    ),
+-                    wheres=" AND ".join(f"{quote_identifier(pk)} = ?" for pk in pks),
+-                )
+-                queries_and_params.append(
+-                    (
+-                        sql2,
+-                        [record[col] for col in set_cols] + [record[pk] for pk in pks],
+-                    )
+-                )
+-            # We can populate .last_pk right here
+-            if num_records_processed == 1:
+-                pk_values = tuple(record[pk] for pk in pks)
+-                if len(pk_values) == 1:
+-                    self.last_pk = pk_values[0]
+-                else:
+-                    self.last_pk = pk_values
+-        return queries_and_params
+-
+     def insert_chunk(
+         self,
+         alter,

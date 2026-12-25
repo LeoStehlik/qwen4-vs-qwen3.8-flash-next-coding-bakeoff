@@ -1,0 +1,237 @@
+{
+  "source": "pack",
+  "base": "8c3da23ae856055a67bb5325364e52fde8074ec4",
+  "candidate_sha256": "4b3212e5d54ee72fb130bfc0583e88e43697f74428270d78aeddf413a14975f2",
+  "delta_sha256": "2ff995e70de80ce0e571009041da3b4714ce3a3d89a1d61c83ae19c5db754689",
+  "before_sha256": "cb344f17c9aa37b2ff4c168b19344804f1907c535c383f5334d4fbace878fac9",
+  "after_sha256": "6f13cafaba6fde76effa2feec3fd13385ecdf8ef38969ee45394bc857a10159b",
+  "results": {
+    "sqlite": "3.46.1",
+    "probes": {
+      "tiny-3-6": {"payload": true, "trace": true, "writes": 6, "expected": 6, "first_bad": null},
+      "tiny-3-7": {"payload": true, "trace": true, "writes": 6, "expected": 6, "first_bad": null},
+      "tiny-3-8": {"payload": true, "trace": true, "writes": 6, "expected": 6, "first_bad": null},
+      "tiny-3-33": {"payload": true, "trace": true, "writes": 6, "expected": 6, "first_bad": null},
+      "tiny-6-6": {"payload": true, "trace": true, "writes": 6, "expected": 6, "first_bad": null},
+      "tiny-6-7": {"payload": true, "trace": true, "writes": 6, "expected": 6, "first_bad": null},
+      "tiny-6-8": {"payload": true, "trace": true, "writes": 6, "expected": 6, "first_bad": null},
+      "tiny-6-33": {"payload": true, "trace": true, "writes": 6, "expected": 6, "first_bad": null},
+      "mixed-0-7-9": {"payload": true, "trace": true, "writes": 39, "expected": 39, "first_bad": null},
+      "mixed-0-7-18": {"payload": true, "trace": true, "writes": 39, "expected": 39, "first_bad": null},
+      "mixed-0-7-40": {"payload": true, "trace": true, "writes": 39, "expected": 39, "first_bad": null},
+      "mixed-0-7-999": {"payload": true, "trace": true, "writes": 39, "expected": 39, "first_bad": null},
+      "mixed-0-19-9": {"payload": true, "trace": true, "writes": 39, "expected": 39, "first_bad": null},
+      "mixed-0-19-18": {"payload": true, "trace": true, "writes": 39, "expected": 39, "first_bad": null},
+      "mixed-0-19-40": {"payload": true, "trace": true, "writes": 39, "expected": 39, "first_bad": null},
+      "mixed-0-19-999": {"payload": true, "trace": true, "writes": 39, "expected": 39, "first_bad": null},
+      "mixed-0-39-9": {"payload": true, "trace": true, "writes": 39, "expected": 39, "first_bad": null},
+      "mixed-0-39-18": {"payload": true, "trace": true, "writes": 39, "expected": 39, "first_bad": null},
+      "mixed-0-39-40": {"payload": true, "trace": true, "writes": 39, "expected": 39, "first_bad": null},
+      "mixed-0-39-999": {"payload": true, "trace": true, "writes": 39, "expected": 39, "first_bad": null},
+      "mixed-1-7-9": {"payload": true, "trace": true, "writes": 71, "expected": 71, "first_bad": null},
+      "mixed-1-7-18": {"payload": true, "trace": true, "writes": 71, "expected": 71, "first_bad": null},
+      "mixed-1-7-40": {"payload": true, "trace": true, "writes": 71, "expected": 71, "first_bad": null},
+      "mixed-1-7-999": {"payload": true, "trace": true, "writes": 71, "expected": 71, "first_bad": null},
+      "mixed-1-19-9": {"payload": true, "trace": true, "writes": 71, "expected": 71, "first_bad": null},
+      "mixed-1-19-18": {"payload": true, "trace": true, "writes": 71, "expected": 71, "first_bad": null},
+      "mixed-1-19-40": {"payload": true, "trace": true, "writes": 71, "expected": 71, "first_bad": null},
+      "mixed-1-19-999": {"payload": true, "trace": true, "writes": 71, "expected": 71, "first_bad": null},
+      "mixed-1-71-9": {"payload": true, "trace": true, "writes": 71, "expected": 71, "first_bad": null},
+      "mixed-1-71-18": {"payload": true, "trace": true, "writes": 71, "expected": 71, "first_bad": null},
+      "mixed-1-71-40": {"payload": true, "trace": true, "writes": 71, "expected": 71, "first_bad": null},
+      "mixed-1-71-999": {"payload": true, "trace": true, "writes": 71, "expected": 71, "first_bad": null},
+      "mixed-2-7-9": {"payload": true, "trace": true, "writes": 44, "expected": 44, "first_bad": null},
+      "mixed-2-7-18": {"payload": true, "trace": true, "writes": 44, "expected": 44, "first_bad": null},
+      "mixed-2-7-40": {"payload": true, "trace": true, "writes": 44, "expected": 44, "first_bad": null},
+      "mixed-2-7-999": {"payload": true, "trace": true, "writes": 44, "expected": 44, "first_bad": null},
+      "mixed-2-19-9": {"payload": true, "trace": true, "writes": 44, "expected": 44, "first_bad": null},
+      "mixed-2-19-18": {"payload": true, "trace": true, "writes": 44, "expected": 44, "first_bad": null},
+      "mixed-2-19-40": {"payload": true, "trace": true, "writes": 44, "expected": 44, "first_bad": null},
+      "mixed-2-19-999": {"payload": true, "trace": true, "writes": 44, "expected": 44, "first_bad": null},
+      "mixed-2-44-9": {"payload": true, "trace": true, "writes": 44, "expected": 44, "first_bad": null},
+      "mixed-2-44-18": {"payload": true, "trace": true, "writes": 44, "expected": 44, "first_bad": null},
+      "mixed-2-44-40": {"payload": true, "trace": true, "writes": 44, "expected": 44, "first_bad": null},
+      "mixed-2-44-999": {"payload": true, "trace": true, "writes": 44, "expected": 44, "first_bad": null},
+      "mixed-3-7-9": {"payload": true, "trace": true, "writes": 31, "expected": 31, "first_bad": null},
+      "mixed-3-7-18": {"payload": true, "trace": true, "writes": 31, "expected": 31, "first_bad": null},
+      "mixed-3-7-40": {"payload": true, "trace": true, "writes": 31, "expected": 31, "first_bad": null},
+      "mixed-3-7-999": {"payload": true, "trace": true, "writes": 31, "expected": 31, "first_bad": null},
+      "mixed-3-19-9": {"payload": true, "trace": true, "writes": 31, "expected": 31, "first_bad": null},
+      "mixed-3-19-18": {"payload": true, "trace": true, "writes": 31, "expected": 31, "first_bad": null},
+      "mixed-3-19-40": {"payload": true, "trace": true, "writes": 31, "expected": 31, "first_bad": null},
+      "mixed-3-19-999": {"payload": true, "trace": true, "writes": 31, "expected": 31, "first_bad": null},
+      "mixed-3-31-9": {"payload": true, "trace": true, "writes": 31, "expected": 31, "first_bad": null},
+      "mixed-3-31-18": {"payload": true, "trace": true, "writes": 31, "expected": 31, "first_bad": null},
+      "mixed-3-31-40": {"payload": true, "trace": true, "writes": 31, "expected": 31, "first_bad": null},
+      "mixed-3-31-999": {"payload": true, "trace": true, "writes": 31, "expected": 31, "first_bad": null},
+      "mixed-4-7-9": {"payload": true, "trace": true, "writes": 40, "expected": 40, "first_bad": null},
+      "mixed-4-7-18": {"payload": true, "trace": true, "writes": 40, "expected": 40, "first_bad": null},
+      "mixed-4-7-40": {"payload": true, "trace": true, "writes": 40, "expected": 40, "first_bad": null},
+      "mixed-4-7-999": {"payload": true, "trace": true, "writes": 40, "expected": 40, "first_bad": null},
+      "mixed-4-19-9": {"payload": true, "trace": true, "writes": 40, "expected": 40, "first_bad": null},
+      "mixed-4-19-18": {"payload": true, "trace": true, "writes": 40, "expected": 40, "first_bad": null},
+      "mixed-4-19-40": {"payload": true, "trace": true, "writes": 40, "expected": 40, "first_bad": null},
+      "mixed-4-19-999": {"payload": true, "trace": true, "writes": 40, "expected": 40, "first_bad": null},
+      "mixed-4-40-9": {"payload": true, "trace": true, "writes": 40, "expected": 40, "first_bad": null},
+      "mixed-4-40-18": {"payload": true, "trace": true, "writes": 40, "expected": 40, "first_bad": null},
+      "mixed-4-40-40": {"payload": true, "trace": true, "writes": 40, "expected": 40, "first_bad": null},
+      "mixed-4-40-999": {"payload": true, "trace": true, "writes": 40, "expected": 40, "first_bad": null},
+      "mixed-5-7-9": {"payload": true, "trace": true, "writes": 38, "expected": 38, "first_bad": null},
+      "mixed-5-7-18": {"payload": true, "trace": true, "writes": 38, "expected": 38, "first_bad": null},
+      "mixed-5-7-40": {"payload": true, "trace": true, "writes": 38, "expected": 38, "first_bad": null},
+      "mixed-5-7-999": {"payload": true, "trace": true, "writes": 38, "expected": 38, "first_bad": null},
+      "mixed-5-19-9": {"payload": true, "trace": true, "writes": 38, "expected": 38, "first_bad": null},
+      "mixed-5-19-18": {"payload": true, "trace": true, "writes": 38, "expected": 38, "first_bad": null},
+      "mixed-5-19-40": {"payload": true, "trace": true, "writes": 38, "expected": 38, "first_bad": null},
+      "mixed-5-19-999": {"payload": true, "trace": true, "writes": 38, "expected": 38, "first_bad": null},
+      "mixed-5-38-9": {"payload": true, "trace": true, "writes": 38, "expected": 38, "first_bad": null},
+      "mixed-5-38-18": {"payload": true, "trace": true, "writes": 38, "expected": 38, "first_bad": null},
+      "mixed-5-38-40": {"payload": true, "trace": true, "writes": 38, "expected": 38, "first_bad": null},
+      "mixed-5-38-999": {"payload": true, "trace": true, "writes": 38, "expected": 38, "first_bad": null},
+      "mixed-6-7-9": {"payload": true, "trace": true, "writes": 36, "expected": 36, "first_bad": null},
+      "mixed-6-7-18": {"payload": true, "trace": true, "writes": 36, "expected": 36, "first_bad": null},
+      "mixed-6-7-40": {"payload": true, "trace": true, "writes": 36, "expected": 36, "first_bad": null},
+      "mixed-6-7-999": {"payload": true, "trace": true, "writes": 36, "expected": 36, "first_bad": null},
+      "mixed-6-19-9": {"payload": true, "trace": true, "writes": 36, "expected": 36, "first_bad": null},
+      "mixed-6-19-18": {"payload": true, "trace": true, "writes": 36, "expected": 36, "first_bad": null},
+      "mixed-6-19-40": {"payload": true, "trace": true, "writes": 36, "expected": 36, "first_bad": null},
+      "mixed-6-19-999": {"payload": true, "trace": true, "writes": 36, "expected": 36, "first_bad": null},
+      "mixed-6-36-9": {"payload": true, "trace": true, "writes": 36, "expected": 36, "first_bad": null},
+      "mixed-6-36-18": {"payload": true, "trace": true, "writes": 36, "expected": 36, "first_bad": null},
+      "mixed-6-36-40": {"payload": true, "trace": true, "writes": 36, "expected": 36, "first_bad": null},
+      "mixed-6-36-999": {"payload": true, "trace": true, "writes": 36, "expected": 36, "first_bad": null},
+      "mixed-7-7-9": {"payload": true, "trace": true, "writes": 70, "expected": 70, "first_bad": null},
+      "mixed-7-7-18": {"payload": true, "trace": true, "writes": 70, "expected": 70, "first_bad": null},
+      "mixed-7-7-40": {"payload": true, "trace": true, "writes": 70, "expected": 70, "first_bad": null},
+      "mixed-7-7-999": {"payload": true, "trace": true, "writes": 70, "expected": 70, "first_bad": null},
+      "mixed-7-19-9": {"payload": true, "trace": true, "writes": 70, "expected": 70, "first_bad": null},
+      "mixed-7-19-18": {"payload": true, "trace": true, "writes": 70, "expected": 70, "first_bad": null},
+      "mixed-7-19-40": {"payload": true, "trace": true, "writes": 70, "expected": 70, "first_bad": null},
+      "mixed-7-19-999": {"payload": true, "trace": true, "writes": 70, "expected": 70, "first_bad": null},
+      "mixed-7-70-9": {"payload": true, "trace": true, "writes": 70, "expected": 70, "first_bad": null},
+      "mixed-7-70-18": {"payload": true, "trace": true, "writes": 70, "expected": 70, "first_bad": null},
+      "mixed-7-70-40": {"payload": true, "trace": true, "writes": 70, "expected": 70, "first_bad": null},
+      "mixed-7-70-999": {"payload": true, "trace": true, "writes": 70, "expected": 70, "first_bad": null}
+    },
+    "revisions": [
+      {
+        "rows": 100,
+        "width": 11,
+        "batch": 100,
+        "limit": 1078,
+        "bad_revisions": [],
+        "payload_ok": true
+      },
+      {
+        "rows": 100,
+        "width": 11,
+        "batch": 100,
+        "limit": 1077,
+        "bad_revisions": [],
+        "payload_ok": true
+      },
+      {
+        "rows": 100,
+        "width": 11,
+        "batch": 100,
+        "limit": 999,
+        "bad_revisions": [],
+        "payload_ok": true
+      },
+      {
+        "rows": 100,
+        "width": 11,
+        "batch": 50,
+        "limit": 999,
+        "bad_revisions": [],
+        "payload_ok": true
+      },
+      {
+        "rows": 499,
+        "width": 503,
+        "batch": 499,
+        "limit": 250000,
+        "bad_revisions": [],
+        "payload_ok": true
+      },
+      {
+        "rows": 499,
+        "width": 504,
+        "batch": 499,
+        "limit": 250000,
+        "bad_revisions": [],
+        "payload_ok": true
+      },
+      {
+        "rows": 499,
+        "width": 504,
+        "batch": 200,
+        "limit": 250000,
+        "bad_revisions": [],
+        "payload_ok": true
+      }
+    ]
+  },
+  "shape": {
+    "same_fields": {
+      "correct": 200,
+      "writes": 1,
+      "statement_sizes": [
+        {"rows_per_statement": 200, "statements": 1}
+      ]
+    },
+    "same_fields_reordered": {
+      "correct": 200,
+      "writes": 1,
+      "statement_sizes": [
+        {"rows_per_statement": 200, "statements": 1}
+      ]
+    },
+    "two_runs": {
+      "correct": 200,
+      "writes": 2,
+      "statement_sizes": [
+        {"rows_per_statement": 100, "statements": 2}
+      ]
+    },
+    "alternating_fields": {
+      "correct": 200,
+      "writes": 200,
+      "statement_sizes": [
+        {"rows_per_statement": 1, "statements": 200}
+      ]
+    }
+  },
+  "edge": {
+    "atomic": true,
+    "outer_preserved": true,
+    "calls": [0, 1, 2, 3, 4, 5]
+  },
+  "grade": {
+    "acceptance": {
+      "passed": 14,
+      "total": 14,
+      "failed": [],
+      "errors": [],
+      "skipped": 0,
+      "rc": 0
+    },
+    "regression": {
+      "passed": 157,
+      "total": 157,
+      "failed": [],
+      "errors": [],
+      "skipped": 0,
+      "rc": 0
+    },
+    "full": {
+      "passed": 1519,
+      "total": 1535,
+      "failed": [],
+      "errors": [],
+      "skipped": 16,
+      "rc": 0
+    }
+  },
+  "trial_delta_sha256": "9955b960a5390da8aae194bacccde2b777f11487cc3f6459902a88969c51c086"
+}
