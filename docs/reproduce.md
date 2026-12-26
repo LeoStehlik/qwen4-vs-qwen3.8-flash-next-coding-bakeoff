@@ -1,5 +1,22 @@
 # Reproducing the benchmark
 
+## December 26 · Reasoning effort and time to handoff
+
+The [effort comparison](qwen4-effort.md) and [time breakdown](time-to-handoff.md) share `scripts/verify_effort.py`. From the repository root, use Python 3.10+ and the standard library for the saved data.
+
+```sh
+sha256sum --quiet -c SHA256SUMS
+python3 -B scripts/verify_effort.py
+```
+
+For the optional CPU replay, use the same local checkout and container image as the original benchmark below. This applies the recorded low-effort patch to the pinned base, reruns the acceptance, regression and original suites, and tests batching and trigger counts at the SQLite variable boundary.
+
+```sh
+python3 -B scripts/verify_effort.py --upstream /path/to/sqlite-utils
+```
+
+The [records](../results/qwen4-r2-effort/) include action identities for repeated steps, per-call counters, and the low and off controls. Stopped calls are excluded from completed-token totals. The off run left no patch to replay.
+
 ## December 25 · Glimmer R5 and experimental R6
 
 [Reproduce the Glimmer comparison](glimmer-r5-r6.md#check-the-numbers-and-run-the-sql) with the same CPU image and a local sqlite-utils checkout. The offline audit verifies the eight tables. The SQLite runner replays 15 submitted patches and four independent repairs, keeping the original failures in the record.

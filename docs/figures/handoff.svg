@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="644" viewBox="0 0 1120 644" role="img" aria-labelledby="name description">
+  <title id="name">Time to handoff on two SQLite tickets</title>
+  <desc id="description">Glimmer used 73,288 generated tokens. Qwen4 used 426,482. They returned patches with the same original acceptance score.</desc>
+  <g font-family="DejaVu Sans, Arial, sans-serif">
+    <rect x="0.00" y="0.00" width="1120.00" height="644.00" rx="0.00" fill="#FAF9F5"/>
+    <rect x="0.00" y="0.00" width="1120.00" height="7.00" rx="0.00" fill="#00695F"/>
+    <text x="44.00" y="55.00" fill="#00695F" font-size="17" font-weight="700" letter-spacing="1.3" text-anchor="start">SKEPTIKAL TECHIE    /    AGENT TIMING</text>
+    <text x="1076.00" y="55.00" fill="#516873" font-size="16" font-weight="700" letter-spacing="1" text-anchor="end">STRIX HALO     •     DEC 2026</text>
+    <text x="42.00" y="112.00" fill="#122C38" font-size="39" font-weight="700" letter-spacing="0" text-anchor="start">The slowest handoff came from 73 tok/s</text>
+    <text x="44.00" y="152.00" fill="#3A5562" font-size="22" font-weight="400" letter-spacing="0" text-anchor="start">Two SQLite tickets per model. All three builds passed 27 of 29 acceptance cases.</text>
+    <rect x="44.00" y="192.00" width="16.00" height="16.00" rx="2.00" fill="#00695F"/>
+    <text x="69.00" y="207.00" fill="#122C38" font-size="19" font-weight="400" letter-spacing="0" text-anchor="start">Generating</text>
+    <rect x="267.00" y="192.00" width="16.00" height="16.00" rx="2.00" fill="#D78D39"/>
+    <text x="292.00" y="207.00" fill="#122C38" font-size="19" font-weight="400" letter-spacing="0" text-anchor="start">Reading the prompt</text>
+    <rect x="597.00" y="192.00" width="16.00" height="16.00" rx="2.00" fill="#ABBABD"/>
+    <text x="622.00" y="207.00" fill="#122C38" font-size="19" font-weight="400" letter-spacing="0" text-anchor="start">Tools and remaining time</text>
+    <rect x="293.00" y="238.00" width="2.00" height="288.00" rx="0.00" fill="#3A5562"/>
+    <text x="293.00" y="553.00" fill="#516873" font-size="17" font-weight="400" letter-spacing="0" text-anchor="middle">0</text>
+    <rect x="448.00" y="238.00" width="1.00" height="288.00" rx="0.00" fill="#D9DFDF"/>
+    <text x="448.00" y="553.00" fill="#516873" font-size="17" font-weight="400" letter-spacing="0" text-anchor="middle">30</text>
+    <rect x="603.00" y="238.00" width="1.00" height="288.00" rx="0.00" fill="#D9DFDF"/>
+    <text x="603.00" y="553.00" fill="#516873" font-size="17" font-weight="400" letter-spacing="0" text-anchor="middle">60</text>
+    <rect x="758.00" y="238.00" width="1.00" height="288.00" rx="0.00" fill="#D9DFDF"/>
+    <text x="758.00" y="553.00" fill="#516873" font-size="17" font-weight="400" letter-spacing="0" text-anchor="middle">90</text>
+    <rect x="913.00" y="238.00" width="1.00" height="288.00" rx="0.00" fill="#D9DFDF"/>
+    <text x="913.00" y="553.00" fill="#516873" font-size="17" font-weight="400" letter-spacing="0" text-anchor="middle">120 min</text>
+    <text x="44.00" y="282.00" fill="#122C38" font-size="23" font-weight="700" letter-spacing="0" text-anchor="start">Glimmer R5</text>
+    <text x="44.00" y="309.00" fill="#516873" font-size="17" font-weight="400" letter-spacing="0" text-anchor="start">mixed · 49.47 tok/s</text>
+    <rect x="293.00" y="264.00" width="127.58" height="42.00" rx="0.00" fill="#00695F"/>
+    <rect x="420.58" y="264.00" width="34.99" height="42.00" rx="0.00" fill="#D78D39"/>
+    <rect x="455.57" y="264.00" width="38.24" height="42.00" rx="0.00" fill="#ABBABD"/>
+    <text x="1076.00" y="284.00" fill="#122C38" font-size="24" font-weight="700" letter-spacing="0" text-anchor="end">38m 52s</text>
+    <text x="1076.00" y="309.00" fill="#516873" font-size="17" font-weight="400" letter-spacing="0" text-anchor="end">73,288 tokens</text>
+    <text x="44.00" y="378.00" fill="#122C38" font-size="23" font-weight="700" letter-spacing="0" text-anchor="start">Flash-Next R2</text>
+    <text x="44.00" y="405.00" fill="#516873" font-size="17" font-weight="400" letter-spacing="0" text-anchor="start">two passes · 34.27 tok/s</text>
+    <rect x="293.00" y="360.00" width="210.27" height="42.00" rx="0.00" fill="#00695F"/>
+    <rect x="503.27" y="360.00" width="23.27" height="42.00" rx="0.00" fill="#D78D39"/>
+    <rect x="526.55" y="360.00" width="25.68" height="42.00" rx="0.00" fill="#ABBABD"/>
+    <text x="1076.00" y="380.00" fill="#122C38" font-size="24" font-weight="700" letter-spacing="0" text-anchor="end">50m 10s</text>
+    <text x="1076.00" y="405.00" fill="#516873" font-size="17" font-weight="400" letter-spacing="0" text-anchor="end">83,680 tokens</text>
+    <text x="44.00" y="474.00" fill="#122C38" font-size="23" font-weight="700" letter-spacing="0" text-anchor="start">Qwen4 R2</text>
+    <text x="44.00" y="501.00" fill="#516873" font-size="17" font-weight="400" letter-spacing="0" text-anchor="start">xhigh · 73.05 tok/s</text>
+    <rect x="293.00" y="456.00" width="502.74" height="42.00" rx="0.00" fill="#00695F"/>
+    <rect x="795.74" y="456.00" width="19.48" height="42.00" rx="0.00" fill="#D78D39"/>
+    <rect x="815.23" y="456.00" width="49.23" height="42.00" rx="0.00" fill="#ABBABD"/>
+    <text x="1076.00" y="476.00" fill="#122C38" font-size="24" font-weight="700" letter-spacing="0" text-anchor="end">110m 36s</text>
+    <text x="1076.00" y="501.00" fill="#516873" font-size="17" font-weight="400" letter-spacing="0" text-anchor="end">426,482 tokens</text>
+    <rect x="44.00" y="579.00" width="1032.00" height="1.70" rx="0.00" fill="#D9DFDF"/>
+    <text x="44.00" y="619.00" fill="#3A5562" font-size="19" font-weight="400" letter-spacing="0" text-anchor="start">Time includes tools and tests. Throughput is total generated tokens divided by decode seconds.</text>
+  </g>
+</svg>

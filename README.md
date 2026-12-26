@@ -1,5 +1,13 @@
 # Qwen4, Qwen3.8 Flash-Next and Muse Glimmer on real coding tasks
 
+## December 26 · Why the faster model took an extra hour
+
+**[How 49 tokens a second beat 73](docs/time-to-handoff.md)**. Glimmer R5 handed back two SQLite patches in 38m52s. Qwen4 R2 needed 1h50m36s. Both scored 27/29. We counted all 426,482 tokens Qwen4 generated and split time by reasoning share across the three workers. Glimmer used the historical mixed worker in these runs.
+
+**[Qwen4 at 102 tok/s, still counting zeroes](docs/qwen4-effort.md)**. Low effort saved 33m44s on the upsert and took 10m25s longer on the blind review. With thinking off the agent repeated one pair of searches 176 times without editing a file. We regraded the low patch, counted SQL writes and tested when a loop warning would have fired.
+
+[Recompute both studies or replay the patch on CPU](docs/reproduce.md#december-26--reasoning-effort-and-time-to-handoff)
+
 ## December 25 · Glimmer R5 versus R6
 
 **10.4% faster at decoding the same OpenCode sequence. Just 7.3 seconds saved across two independent coding tickets.** The original R6 upsert passed 14/14 and stored the right final values in all 104 follow-up examples. In 52 it repeated writes. Given identical inputs from another failing run, R5 wrote the same faulty code. We are keeping R5 and the server fixes separately.
